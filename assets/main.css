@@ -436,3 +436,22 @@ body:has(.modal[open]) { overflow: hidden; }
   .js .reveal { opacity: 1; transform: none; transition: none; }
   .modal[open] { animation: none; }
 }
+
+/* Оффер «Сайт для ЖК в подарок» на первом экране */
+.jk-offer { display: inline-flex; align-items: center; gap: 12px; margin-top: 22px; padding: 8px 20px 8px 10px; border: 1.5px solid var(--accent); border-radius: 16px; background: #fff; box-shadow: 0 10px 28px -14px rgba(14,124,90,.45); }
+.jk-offer img, .jk-strip img { display: block; flex: none; width: auto; height: 46px; }
+.jk-offer span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.jk-offer b, .jk-strip b { color: var(--ink); font-size: clamp(1.05rem, 1.6vw, 1.25rem); font-weight: 700; letter-spacing: -0.01em; }
+.jk-offer s, .jk-strip s { color: var(--graphite); font-size: 1rem; font-weight: 500; white-space: nowrap; text-decoration-color: #e0533d; text-decoration-thickness: 2px; }
+.jk-strip { display: flex; align-items: center; gap: 18px; margin-top: clamp(32px, 4vw, 48px); padding: 16px 16px 16px 22px; border-radius: var(--r-card); background: var(--accent); }
+.jk-strip img { height: 56px; }
+.jk-strip p { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.jk-strip b { color: #fff; font-size: clamp(1.2rem, 2vw, 1.5rem); }
+.jk-strip s { color: rgba(255,255,255,.78); font-size: 1.1rem; text-decoration-color: #ffb4a6; }
+@media (max-width: 640px) {
+  .jk-offer { display: flex; }
+  .jk-strip { flex-wrap: wrap; padding: 16px; }
+  .jk-strip img { height: 48px; }
+  .jk-strip p { flex: 1 1 60%; }
+  .jk-strip .btn { width: 100%; }
+}
