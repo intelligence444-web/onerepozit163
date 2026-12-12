@@ -455,3 +455,7 @@ body:has(.modal[open]) { overflow: hidden; }
   .jk-strip p { flex: 1 1 60%; }
   .jk-strip .btn { width: 100%; }
 }
+.jk-card { flex-wrap: wrap; align-self: center; margin-top: 0; padding: 22px 24px; }
+.jk-card img { height: 72px; }
+.jk-card p { flex: 1 1 200px; flex-direction: column; gap: 4px; color: inherit; max-width: none; }
+.jk-card .btn { width: 100%; }
