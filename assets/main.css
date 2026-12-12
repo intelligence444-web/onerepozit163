@@ -459,3 +459,23 @@ body:has(.modal[open]) { overflow: hidden; }
 .jk-card img { height: 72px; }
 .jk-card p { flex: 1 1 200px; flex-direction: column; gap: 4px; color: inherit; max-width: none; }
 .jk-card .btn { width: 100%; }
+
+/* Клиенты: ситуация → что делаю, «кому не подойду» */
+.clients li { display: flex; flex-direction: column; }
+.clients .cl-pain { color: var(--ink); font-size: 15.5px; }
+.clients .cl-fix { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
+.clients .cl-pain + .cl-fix { margin-top: 16px; }
+.cl-fix b { display: block; margin-bottom: 4px; color: var(--accent); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.not-fit { display: flex; align-items: flex-start; gap: 16px; margin-top: 16px; padding: 20px 24px; border: 1px solid var(--line); border-radius: var(--r-card); color: var(--graphite); font-size: 15px; }
+.not-fit b { display: block; margin-bottom: 4px; color: var(--ink); font-size: 1.05rem; font-weight: 600; }
+.not-fit-icon { position: relative; flex: none; width: 36px; height: 36px; border-radius: 50%; background: #fdecea; }
+.not-fit-icon::before, .not-fit-icon::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 2px; border-radius: 1px; background: #d9493a; transform: translate(-50%, -50%) rotate(45deg); }
+.not-fit-icon::after { transform: translate(-50%, -50%) rotate(-45deg); }
+
+/* Аудит: шаги разбора */
+.audit-steps { display: grid; gap: 14px; margin-top: 28px; counter-reset: as; }
+.audit-steps li { position: relative; padding-left: 46px; counter-increment: as; }
+.audit-steps li::before { content: counter(as); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 14px; font-weight: 600; }
+.audit-steps b { display: block; color: var(--ink); font-weight: 600; }
+.audit-steps span { display: block; margin-top: 2px; color: var(--graphite); font-size: 15px; }
+.audit-keep { margin-top: 18px; padding-left: 46px; color: var(--accent); font-weight: 600; font-size: 15px; }
