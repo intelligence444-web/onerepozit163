@@ -479,3 +479,19 @@ body:has(.modal[open]) { overflow: hidden; }
 .audit-steps b { display: block; color: var(--ink); font-weight: 600; }
 .audit-steps span { display: block; margin-top: 2px; color: var(--graphite); font-size: 15px; }
 .audit-keep { margin-top: 18px; padding-left: 46px; color: var(--accent); font-weight: 600; font-size: 15px; }
+
+/* Роль площадки и распределение бюджета */
+.channel .ch-role { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink); font-size: 15px; }
+.channel .ch-list + .ch-role { margin-top: 18px; }
+.ch-role b { display: block; margin-bottom: 6px; color: var(--accent); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+.ch-budget { display: grid; grid-template-columns: 1.1fr 1fr; gap: 28px; align-items: center; margin-top: 16px; padding: 28px; border: 1px solid var(--line); border-radius: var(--r-card); }
+.ch-budget h3 { font-size: 1.25rem; }
+.ch-budget-copy p { margin-top: 10px; color: var(--graphite); font-size: 15.5px; }
+.ch-budget-cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ch-budget-cmp div { padding: 14px 16px; border-radius: 12px; background: var(--mist); }
+.ch-budget-cmp div.win { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.ch-budget-cmp span { display: block; color: var(--graphite); font-size: 13px; }
+.ch-budget-cmp b { display: block; margin-top: 4px; font-size: 1.15rem; }
+.ch-budget-cmp em { display: block; font-style: normal; color: var(--accent); font-weight: 600; }
+.ch-budget-cmp p { grid-column: 1 / -1; color: var(--graphite); font-size: 13.5px; }
+@media (max-width: 860px) { .ch-budget { grid-template-columns: 1fr; padding: 22px; gap: 18px; } }
