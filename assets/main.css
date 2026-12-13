@@ -572,3 +572,6 @@ body:has(.modal[open]) { overflow: hidden; }
 .case-photo img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: center 60%; border-radius: 14px; }
 .case-photo figcaption { margin-top: 8px; color: var(--graphite); font-size: 13px; }
 @media (max-width: 1080px) { .case-photo { display: none; } }
+
+/* Два белых блока подряд: одинаковый отступ между ними */
+.section:not(.section-tint):not(.section-ink) + .section:not(.section-tint):not(.section-ink) { padding-top: calc(var(--section) * .35); }
