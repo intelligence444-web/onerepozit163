@@ -100,6 +100,12 @@ a { color: inherit; }
     radial-gradient(28% 32% at 60% 80%, rgba(132, 204, 22, .10), transparent 75%);
 }
 .aurora-left::before { transform: scaleX(-1); }
+.hero.aurora::before {
+  background:
+    radial-gradient(34% 38% at 74% 30%, rgba(14, 124, 90, .2), transparent 75%),
+    radial-gradient(30% 34% at 90% 58%, rgba(20, 184, 166, .14), transparent 75%),
+    radial-gradient(28% 32% at 60% 62%, rgba(132, 204, 22, .10), transparent 75%);
+}
 
 /* Первый экран */
 .hero { padding: clamp(28px, 4vw, 56px) 0 clamp(56px, 7vw, 96px); }
@@ -588,9 +594,9 @@ body:has(.modal[open]) { overflow: hidden; }
 @media (min-width: 1081px) { .faq-grid > div:first-child { position: sticky; top: 110px; align-self: start; } }
 @media (max-width: 1080px) { .faq-art { display: none; } }
 
+.logo-mark { will-change: transform; }
+
 /* Голограмма ЖК между первым экраном и «Три площадки» */
 .holo-jk { max-width: var(--wrap); margin: calc(var(--section) * -.6) auto calc(var(--section) * -.45); padding: 0 var(--gutter); pointer-events: none; }
-.holo-jk img { display: block; width: 100%; height: auto; opacity: .85; -webkit-mask-image: linear-gradient(to top, transparent 0, #000 12%, #000 45%, transparent 100%); mask-image: linear-gradient(to top, transparent 0, #000 12%, #000 45%, transparent 100%); }
+.holo-jk img { display: block; width: 100%; height: auto; }
 @media (max-width: 640px) { .holo-jk { margin-top: calc(var(--section) * -.5); margin-bottom: calc(var(--section) * -.3); } }
-/* Фон первого экрана гаснет к низу, чтобы не было резкой границы над голограммой */
-.hero.aurora::before { -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent 86%); mask-image: linear-gradient(to bottom, #000 55%, transparent 86%); }
