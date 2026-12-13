@@ -582,3 +582,8 @@ body:has(.modal[open]) { overflow: hidden; }
 /* Значок в шапке: SVG, треугольники вращаются по кругу при прокрутке */
 .logo-mark { display: block; flex: none; width: 34px; height: auto; overflow: visible; }
 @media (max-width: 480px) { .logo-mark { width: 30px; } }
+
+/* Картинка в «Частых вопросах» */
+.faq-art { display: block; width: 100%; max-width: 340px; height: auto; margin-top: 40px; }
+@media (min-width: 1081px) { .faq-grid > div:first-child { position: sticky; top: 110px; align-self: start; } }
+@media (max-width: 1080px) { .faq-art { display: none; } }
