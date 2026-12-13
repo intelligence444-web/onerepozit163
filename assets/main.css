@@ -575,3 +575,6 @@ body:has(.modal[open]) { overflow: hidden; }
 
 /* Два белых блока подряд: одинаковый отступ между ними */
 .section:not(.section-tint):not(.section-ink) + .section:not(.section-tint):not(.section-ink) { padding-top: calc(var(--section) * .35); }
+
+/* Логотип «Рекламный движок» шире: на ноутбуках меню плотнее */
+@media (min-width: 1181px) { .nav { gap: 18px; font-size: 14px; } .header-inner { column-gap: 20px; } }
