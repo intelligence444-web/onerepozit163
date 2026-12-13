@@ -343,3 +343,19 @@ if (shotModal && shotModal.showModal) {
   shotModal.querySelector("[data-close]").addEventListener("click", () => shotModal.close());
   shotModal.addEventListener("click", (e) => { if (e.target === shotModal) shotModal.close(); });
 }
+
+// Кейсы: сначала 3, остальные по кнопке
+(() => {
+  const cases = [...document.querySelectorAll("#cases .case")];
+  const btn = document.querySelector(".case-toggle");
+  if (!btn || cases.length <= 3) return;
+  const extra = cases.slice(3);
+  extra.forEach((c) => { c.hidden = true; });
+  btn.textContent = `Показать ещё ${extra.length} ${extra.length === 1 ? "кейс" : extra.length < 5 ? "кейса" : "кейсов"}`;
+  btn.hidden = false;
+  btn.addEventListener("click", () => {
+    extra.forEach((c) => { c.hidden = false; c.classList.add("is-in"); });
+    btn.remove();
+    extra[0].scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+})();

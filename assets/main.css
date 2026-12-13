@@ -561,3 +561,10 @@ body:has(.modal[open]) { overflow: hidden; }
   .shot-box img { width: 760px; max-width: none; max-height: none; }
   .shot-hint { display: block; }
 }
+
+/* Кейсы: было → стало и «Показать ещё» */
+.case-delta { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 6px; margin-top: 12px; padding: 6px 12px; border-radius: 999px; background: var(--accent-soft); color: var(--graphite); font-size: 14px; }
+.case-delta s { color: var(--graphite); text-decoration-thickness: 1px; }
+.case-delta b { color: var(--accent); font-size: 15px; }
+.case-toggle { display: flex; margin: 20px auto 0; }
+.case-toggle[hidden], .case[hidden] { display: none; }
