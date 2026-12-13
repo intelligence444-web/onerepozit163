@@ -326,3 +326,20 @@ if (!reduceMotion && "IntersectionObserver" in window) {
     io.observe(el);
   });
 }
+
+// Скриншоты кейсов открываются в попапе с крестиком
+const shotModal = document.getElementById("shot-modal");
+if (shotModal && shotModal.showModal) {
+  const shotImg = shotModal.querySelector("img");
+  document.querySelectorAll(".case-shot").forEach((link) => {
+    link.addEventListener("click", (e) => {
+      e.preventDefault();
+      const img = link.querySelector("img");
+      shotImg.src = link.href;
+      shotImg.alt = img ? img.alt : "";
+      shotModal.showModal();
+    });
+  });
+  shotModal.querySelector("[data-close]").addEventListener("click", () => shotModal.close());
+  shotModal.addEventListener("click", (e) => { if (e.target === shotModal) shotModal.close(); });
+}

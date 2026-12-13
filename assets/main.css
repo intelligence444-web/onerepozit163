@@ -548,3 +548,16 @@ body:has(.modal[open]) { overflow: hidden; }
 @media (max-width: 1080px) { .case { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .case-nums { grid-template-columns: 1fr 1fr; gap: 8px; } .case-nums div { padding: 12px; } }
 .case + .case { margin-top: 16px; }
+
+/* Скриншоты кейсов в попапе */
+.case-shot { cursor: zoom-in; }
+.shot-modal { width: min(1100px, calc(100% - 32px)); }
+.shot-box { position: relative; padding: 56px 16px 16px; }
+.shot-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.shot-box img { display: block; width: 100%; height: auto; max-height: calc(100dvh - 120px); object-fit: contain; border: 1px solid var(--line); border-radius: 12px; }
+.shot-hint { display: none; margin: 10px 0 0; color: var(--graphite); font-size: 13px; text-align: center; }
+@media (max-width: 700px) {
+  .shot-box { padding: 56px 12px 12px; }
+  .shot-box img { width: 760px; max-width: none; max-height: none; }
+  .shot-hint { display: block; }
+}
