@@ -547,3 +547,4 @@ body:has(.modal[open]) { overflow: hidden; }
 .case-more a { color: var(--accent); font-weight: 600; }
 @media (max-width: 1080px) { .case { grid-template-columns: 1fr; } }
 @media (max-width: 420px) { .case-nums { grid-template-columns: 1fr 1fr; gap: 8px; } .case-nums div { padding: 12px; } }
+.case + .case { margin-top: 16px; }
