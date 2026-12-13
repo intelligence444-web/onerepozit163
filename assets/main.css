@@ -509,3 +509,8 @@ body:has(.modal[open]) { overflow: hidden; }
 .ch-budget-cmp div.win { background: var(--gold-soft); box-shadow: inset 0 0 0 2px var(--gold); }
 .ch-budget-cmp em { color: var(--gold-ink); }
 .audit-steps li::before { background: var(--gold); }
+
+/* Фото новостроек (13.12.2026, сгенерированы, без реальных ЖК) */
+.photo-band { padding: 0 0 clamp(40px, 5vw, 64px); background: var(--mist); }
+.photo-band img { display: block; width: 100%; height: clamp(220px, 30vw, 420px); object-fit: cover; border-radius: var(--r-card); }
+.clients .cl-photo { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; margin-bottom: 20px; object-fit: cover; border-radius: 12px; }
