@@ -193,7 +193,7 @@ a { color: inherit; }
 .funnel li:nth-child(5) span { color: #d6efe5; }
 
 /* С кем работаем */
-.clients { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.clients { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .clients li { padding: 28px; border-top: 3px solid var(--accent); background: var(--mist); border-radius: 4px 4px var(--r-card) var(--r-card); }
 .clients h3 { font-size: 1.35rem; }
 .clients p { margin-top: 12px; color: var(--graphite); font-size: 15px; }
