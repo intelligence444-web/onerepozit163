@@ -568,3 +568,7 @@ body:has(.modal[open]) { overflow: hidden; }
 .case-delta b { color: var(--accent); font-size: 15px; }
 .case-toggle { display: flex; margin: 20px auto 0; }
 .case-toggle[hidden], .case[hidden] { display: none; }
+.case-photo { margin: 20px 0 0; }
+.case-photo img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; object-position: center 60%; border-radius: 14px; }
+.case-photo figcaption { margin-top: 8px; color: var(--graphite); font-size: 13px; }
+@media (max-width: 1080px) { .case-photo { display: none; } }
