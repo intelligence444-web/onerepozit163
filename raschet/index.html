@@ -37,7 +37,7 @@
     .btn-main:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-    .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--mist); padding: 4px; border-radius: 10px; margin-bottom: 18px; }
+    .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px; background: var(--mist); padding: 4px; border-radius: 10px; margin-bottom: 18px; }
     .modes button { font: inherit; font-size: 14px; font-weight: 600; border: 0; background: transparent; color: var(--graphite); padding: 8px 4px; border-radius: 7px; cursor: pointer; }
     .modes button[aria-checked="true"] { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(21,23,26,.12); }
     .modes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -152,7 +152,6 @@
     <div class="grid">
       <form class="card inputs" id="form" autocomplete="off" onsubmit="return false">
         <div class="modes" role="radiogroup" aria-label="Для кого расчёт">
-          <button type="button" role="radio" data-mode="developer">Застройщик</button>
           <button type="button" role="radio" data-mode="agency">Агентство</button>
           <button type="button" role="radio" data-mode="realtor" title="Частный риелтор: вся комиссия его">Риелтор</button>
         </div>
@@ -182,7 +181,6 @@
           <div class="field"><label for="check">Средний чек квартиры</label><div class="num"><input id="check" inputmode="decimal"><span>₽</span></div></div>
           <div class="field" data-for="agency realtor"><label for="comm">Комиссия с продажи</label><div class="num"><input id="comm" inputmode="decimal"><span>%</span></div></div>
           <div class="field" data-for="agency"><label for="broker">Доля агента (брокера) из комиссии <span class="hint">сколько агентство платит агенту</span></label><div class="num"><input id="broker" inputmode="decimal"><span>%</span></div></div>
-          <div class="field" data-for="developer"><label for="margin">Маржа с квартиры <span class="hint">0 — не учитывать</span></label><div class="num"><input id="margin" inputmode="decimal"><span>%</span></div></div>
         </fieldset>
       </form>
 
@@ -258,8 +256,9 @@
 <script>
 (() => {
   // Значения по умолчанию — как в таблице «Декомпозиция Недвижимость»
-  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, deal: 80, check: 7000000, comm: 2, broker: 50, margin: 0 };
-  const MODES = { developer: "застройщика", agency: "агентства", realtor: "риелтора" };
+  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, deal: 80, check: 7000000, comm: 2, broker: 50 };
+  // Вкладку «Застройщик» убрали 14.12.2026: вернуть, когда понадобится расчёт для отдела маркетинга застройщика (есть в истории git)
+  const MODES = { agency: "агентства", realtor: "риелтора" };
   let mode = "agency";
   const KEYS = Object.keys(DEF);
   const STORE = "raschet-v1";
@@ -289,13 +288,12 @@
     const [imps, clicks, leads, qleads, meets, books, deals] = ["imps", "clicks", "leads", "qleads", "meets", "books", "deals"].map((k) => Math.round(x[k]));
     const commRub = v.check * v.comm / 100;
     const invest = v.budget + v.fee;
-    let revenue, profit;
-    if (mode === "developer") { revenue = deals * v.check; profit = revenue * v.margin / 100 - invest; }
-    else { revenue = deals * commRub * (mode === "agency" ? 1 - v.broker / 100 : 1); profit = revenue - invest; }
+    const revenue = deals * commRub * (mode === "agency" ? 1 - v.broker / 100 : 1);
+    const profit = revenue - invest;
     return {
       imps, clicks, cpc: v.budget / clicks, leads, cpl: v.budget / leads, qleads, cpql: v.budget / qleads,
       meets, cpmeet: v.budget / meets, books, cpbook: v.budget / books, deals, cpdeal: v.budget / deals, conv: leads ? deals / leads * 100 : NaN,
-      commRub, revenue, invest, profit, romi: profit / invest * 100, perDeal: invest / deals, perDealPct: invest / deals / v.check * 100, perOne: v.budget / x.deals
+      commRub, revenue, invest, profit, romi: profit / invest * 100, perOne: v.budget / x.deals
     };
   }
 
@@ -309,18 +307,9 @@
     };
     document.querySelectorAll("[data-o]").forEach((el) => { el.textContent = out[el.dataset.o]; });
     const romi = isFinite(r.romi) ? Math.round(r.romi).toLocaleString("ru-RU") + "%" : "—";
-    const share = pct(Math.round(r.perDealPct * 100) / 100);
     const cell = (label, val, cls = "") => `<div class="cell ${cls}"><small>${label}</small><b>${val}</b></div>`;
     let kpis, cells;
-    if (mode === "developer") {
-      const withMargin = v.margin > 0;
-      kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], ["Продажи<br>по сделкам", rub(r.revenue)],
-        withMargin ? ["Прибыль<br>за месяц", rub(r.profit), r.profit < 0] : ["Вложения<br>на одну сделку", rub(r.perDeal)],
-        withMargin ? ["ROMI<br>(прибыль / вложения)", romi, r.romi < 0] : ["Доля в цене<br>квартиры", share]];
-      cells = cell("Средний чек", out.check, "in") + cell("Сделки", out.deals) + cell("Продажи по сделкам", out.revenue) + cell("Вложения (бюджет + работа)", out.invest) +
-        cell("Вложения на одну сделку", rub(r.perDeal), "key") + cell("Доля в цене квартиры", share, "key") +
-        (withMargin ? cell("Маржа", pct(v.margin), "in") + cell("Прибыль (маржа − вложения)", out.profit, r.profit < 0 ? "key neg" : "key") : "");
-    } else {
+    {
       const agency = mode === "agency";
       const total = r.deals * r.commRub, paidOut = total - r.revenue;
       const who = agency ? "агентства" : "риелтора";
