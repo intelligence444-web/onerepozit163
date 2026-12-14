@@ -152,7 +152,7 @@
         <div class="modes" role="radiogroup" aria-label="Для кого расчёт">
           <button type="button" role="radio" data-mode="developer">Застройщик</button>
           <button type="button" role="radio" data-mode="agency">Агентство</button>
-          <button type="button" role="radio" data-mode="realtor">Риелтор</button>
+          <button type="button" role="radio" data-mode="realtor" title="Частный риелтор: вся комиссия его">Риелтор</button>
         </div>
         <h2>Исходные данные</h2>
         <p class="hint">Меняйте цифры — расчёт справа обновится сразу. Всё за месяц.</p>
@@ -180,7 +180,6 @@
           <div class="field"><label for="check">Средний чек квартиры</label><div class="num"><input id="check" inputmode="decimal"><span>₽</span></div></div>
           <div class="field" data-for="agency realtor"><label for="comm">Комиссия с продажи</label><div class="num"><input id="comm" inputmode="decimal"><span>%</span></div></div>
           <div class="field" data-for="agency"><label for="broker">Доля агента (брокера) из комиссии <span class="hint">сколько агентство платит агенту</span></label><div class="num"><input id="broker" inputmode="decimal"><span>%</span></div></div>
-          <div class="field" data-for="realtor"><label for="own">Доля риелтора из комиссии <span class="hint">100 — частный риелтор, всё себе</span></label><div class="num"><input id="own" inputmode="decimal"><span>%</span></div></div>
           <div class="field" data-for="developer"><label for="margin">Маржа с квартиры <span class="hint">0 — не учитывать</span></label><div class="num"><input id="margin" inputmode="decimal"><span>%</span></div></div>
         </fieldset>
       </form>
@@ -257,7 +256,7 @@
 <script>
 (() => {
   // Значения по умолчанию — как в таблице «Декомпозиция Недвижимость»
-  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, deal: 80, check: 7000000, comm: 2, broker: 50, own: 100, margin: 0 };
+  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, deal: 80, check: 7000000, comm: 2, broker: 50, margin: 0 };
   const MODES = { developer: "застройщика", agency: "агентства", realtor: "риелтора" };
   let mode = "agency";
   const KEYS = Object.keys(DEF);
@@ -290,7 +289,7 @@
     const invest = v.budget + v.fee;
     let revenue, profit;
     if (mode === "developer") { revenue = deals * v.check; profit = revenue * v.margin / 100 - invest; }
-    else { revenue = deals * commRub * (mode === "agency" ? 1 - v.broker / 100 : v.own / 100); profit = revenue - invest; }
+    else { revenue = deals * commRub * (mode === "agency" ? 1 - v.broker / 100 : 1); profit = revenue - invest; }
     return {
       imps, clicks, cpc: v.budget / clicks, leads, cpl: v.budget / leads, qleads, cpql: v.budget / qleads,
       meets, cpmeet: v.budget / meets, books, cpbook: v.budget / books, deals, cpdeal: v.budget / deals, conv: leads ? deals / leads * 100 : NaN,
@@ -325,8 +324,8 @@
       const who = agency ? "агентства" : "риелтора";
       kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], [`Выручка<br>${who}`, rub(r.revenue)], [`Доход ${who}<br>за месяц`, rub(r.profit), r.profit < 0], ["ROMI<br>(доход / вложения)", romi, r.romi < 0]];
       cells = cell("Средний чек", out.check, "in") + cell("Комиссия", out.comm, "in") + cell("Комиссия с продажи", out.commRub) + cell("Сделки", out.deals) +
-        cell("Комиссия со всех сделок", rub(total)) +
-        (paidOut > 0.5 ? cell(agency ? `Выплаты агентам (${fmtInput(v.broker)}%)` : `Остаётся агентству (${fmtInput(100 - v.own)}%)`, rub(paidOut)) : "") +
+        (agency ? cell("Комиссия со всех сделок", rub(total)) : "") +
+        (agency && paidOut > 0.5 ? cell(`Выплаты агентам (${fmtInput(v.broker)}%)`, rub(paidOut)) : "") +
         cell(`Выручка ${who}`, out.revenue) + cell("Вложения (бюджет + работа)", out.invest) + cell(`Доход ${who}`, out.profit, r.profit < 0 ? "key neg" : "key");
     }
     kpis.forEach(([label, val, neg], i) => {
