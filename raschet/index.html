@@ -113,7 +113,9 @@
       .wrap { padding: 0; max-width: none; }
       .actions, .no-print { display: none !important; }
       .print-only { display: block; }
-      .grid { grid-template-columns: 1fr; gap: 10px; }
+      /* В печати без grid у обёрток: часть браузеров не умеет разрывать grid-ячейку между страницами и переносит весь расчёт на следующий лист, оставляя первый пустым */
+      .grid, .results { display: block; }
+      .results > * { margin-bottom: 10px; }
       .inputs { display: none; }
       .card, .kpi { border-color: #ccc; break-inside: avoid; }
       .card { padding: 12px 14px; }
