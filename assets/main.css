@@ -600,3 +600,17 @@ body:has(.modal[open]) { overflow: hidden; }
 .holo-jk { max-width: var(--wrap); margin: calc(var(--section) * -.6) auto calc(var(--section) * -.45); padding: 0 var(--gutter); pointer-events: none; }
 .holo-jk img { display: block; width: 100%; height: auto; }
 @media (max-width: 640px) { .holo-jk { margin-top: calc(var(--section) * -.5); margin-bottom: calc(var(--section) * -.3); } }
+
+/* Где теряются сделки (перед аудитом) */
+.leaks { display: grid; grid-template-columns: 1fr 1.25fr; gap: 24px 40px; align-items: center; padding: clamp(24px, 4vw, 44px); border-radius: var(--r-card); background: var(--gold-soft); }
+.leaks h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+.leaks-copy p { margin-top: 12px; color: var(--graphite); font-size: 15.5px; }
+.leaks-link { display: inline-block; margin-top: 16px; color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.leaks-link:hover { color: #0a6247; }
+.leaks-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: leak; }
+.leaks-steps li { position: relative; padding: 18px 18px 20px; border-radius: 16px; background: var(--paper); counter-increment: leak; }
+.leaks-steps li::before { content: counter(leak); display: grid; place-items: center; width: 28px; height: 28px; margin-bottom: 12px; border-radius: 50%; background: var(--gold-soft); color: var(--gold-ink); font-size: 13px; font-weight: 700; }
+.leaks-steps b { display: block; font-size: 17px; }
+.leaks-steps span { display: block; margin-top: 6px; color: var(--graphite); font-size: 14.5px; line-height: 1.45; }
+@media (max-width: 1080px) { .leaks { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .leaks-steps { grid-template-columns: 1fr; } .leaks-steps li { display: grid; grid-template-columns: 28px 1fr; column-gap: 12px; padding: 14px 16px; } .leaks-steps li::before { grid-row: span 2; margin: 0; } .leaks-steps span { margin-top: 2px; } }
