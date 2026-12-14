@@ -261,7 +261,7 @@
   const STORE = "raschet-v1";
   const $ = (id) => document.getElementById(id);
 
-  const rub = (n) => isFinite(n) ? Math.round(n).toLocaleString("ru-RU") + " ₽" : "—";
+  const rub = (n) => isFinite(n) ? Math.round(n).toLocaleString("ru-RU").replace("-", "−") + " ₽" : "—";
   const rub2 = (n) => isFinite(n) ? n.toLocaleString("ru-RU", { minimumFractionDigits: n < 1000 ? 2 : 0, maximumFractionDigits: n < 1000 ? 2 : 0 }) + " ₽" : "—";
   const cnt = (n) => isFinite(n) ? Math.round(n).toLocaleString("ru-RU") : "—";
   const pct = (n) => isFinite(n) ? n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + "%" : "—";
