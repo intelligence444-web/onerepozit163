@@ -86,6 +86,7 @@
     .bar .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
     .bar .val em { display: block; font-style: normal; font-weight: 400; color: var(--graphite); font-size: 12px; }
     .note { font-size: 13px; color: var(--graphite); }
+    .warn { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--ink); border-radius: 12px; padding: 12px 16px; font-size: 15px; }
     .print-only { display: none; }
 
     @media (max-width: 960px) {
@@ -182,6 +183,7 @@
       </form>
 
       <section class="results" aria-live="polite">
+        <p class="warn" id="warn" hidden></p>
         <div class="summary">
           <div class="kpi" id="k1"><small></small><b></b></div>
           <div class="kpi" id="k2"><small></small><b></b></div>
@@ -227,6 +229,7 @@
             <div class="cell"><small>Сделки</small><b data-o="deals"></b></div>
             <div class="cell key"><small>Цена сделки</small><b data-o="cpdeal"></b></div>
             <div class="cell"><small>Итоговая конверсия (лид → сделка)</small><b data-o="conv"></b></div>
+            <div class="cell"><small>Бюджет на 1 сделку при этих конверсиях</small><b data-o="perOne"></b></div>
           </div>
         </div>
 
@@ -287,7 +290,7 @@
     return {
       imps, clicks, cpc: v.budget / clicks, leads, cpl: v.budget / leads, qleads, cpql: v.budget / qleads,
       meets, cpmeet: v.budget / meets, books, cpbook: v.budget / books, deals, cpdeal: v.budget / deals, conv: deals / leads * 100,
-      commRub, revenue, invest, profit, romi: profit / invest * 100, perDeal: invest / deals, perDealPct: invest / deals / v.check * 100
+      commRub, revenue, invest, profit, romi: profit / invest * 100, perDeal: invest / deals, perDealPct: invest / deals / v.check * 100, perOne: v.budget / x.deals
     };
   }
 
@@ -296,7 +299,7 @@
     const out = {
       fee: rub(v.fee), budget: rub(v.budget), cpm: rub(v.cpm), ctr: pct(v.ctr), imps: cnt(r.imps), cpc: rub2(r.cpc), clicks: cnt(r.clicks),
       cr: pct(v.cr), leads: cnt(r.leads), cpl: rub(r.cpl), qual: pct(v.qual), qleads: cnt(r.qleads), cpql: rub(r.cpql),
-      meet: pct(v.meet), meets: cnt(r.meets), cpmeet: rub(r.cpmeet), book: pct(v.book), books: cnt(r.books), cpbook: rub(r.cpbook), deal: pct(v.deal), deals: cnt(r.deals), cpdeal: rub(r.cpdeal), conv: pct(Math.round(r.conv * 100) / 100),
+      meet: pct(v.meet), meets: cnt(r.meets), cpmeet: rub(r.cpmeet), book: pct(v.book), books: cnt(r.books), cpbook: rub(r.cpbook), deal: pct(v.deal), deals: cnt(r.deals), cpdeal: rub(r.cpdeal), perOne: rub(r.perOne), conv: pct(Math.round(r.conv * 100) / 100),
       check: rub(v.check), comm: pct(v.comm), commRub: rub(r.commRub), revenue: rub(r.revenue), invest: rub(r.invest), profit: rub(r.profit)
     };
     document.querySelectorAll("[data-o]").forEach((el) => { el.textContent = out[el.dataset.o]; });
@@ -327,6 +330,9 @@
       k.querySelector("small").innerHTML = label; k.querySelector("b").textContent = val; k.classList.toggle("neg", !!neg);
     });
     $("income").innerHTML = cells;
+    const warn = $("warn");
+    warn.hidden = r.deals > 0 || !isFinite(r.perOne);
+    if (!warn.hidden) warn.textContent = `При этих цифрах сделок за месяц не получается. Для одной сделки нужен бюджет около ${rub(Math.ceil(r.perOne / 1000) * 1000)} в месяц — или конверсии в отделе продаж должны быть выше.`;
 
     const steps = [["Показы", r.imps, null, 0], ["Клики", r.clicks, v.budget / r.clicks, v.ctr], ["Лиды", r.leads, r.cpl, v.cr], ["Целевые лиды", r.qleads, r.cpql, v.qual], ["Показы объекта", r.meets, r.cpmeet, v.meet], ["Брони", r.books, r.cpbook, v.book], ["Сделки", r.deals, r.cpdeal, v.deal]];
     const max = Math.log10(Math.max(r.imps, 10));
