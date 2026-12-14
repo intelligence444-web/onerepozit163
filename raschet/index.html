@@ -87,6 +87,8 @@
     .bar .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
     .bar .val em { display: block; font-style: normal; font-weight: 400; color: var(--graphite); font-size: 12px; }
     .note { font-size: 13px; color: var(--graphite); }
+    .total { margin: 6px 0 10px; padding: 10px 14px; background: var(--accent-soft); border-radius: 10px; font-size: 15px; }
+    .total b { color: var(--accent); font-size: 18px; }
     .warn { background: var(--gold-soft); border: 1px solid var(--gold); color: var(--ink); border-radius: 12px; padding: 12px 16px; font-size: 15px; }
     .print-only { display: none; }
 
@@ -229,7 +231,7 @@
             <div class="cell in"><small>Сделка после брони</small><b data-o="deal"></b></div>
             <div class="cell"><small>Сделки</small><b data-o="deals"></b></div>
             <div class="cell key"><small>Цена сделки</small><b data-o="cpdeal"></b></div>
-            <div class="cell"><small>Итоговая конверсия (лид → сделка)</small><b data-o="conv"></b></div>
+            <div class="cell key"><small>Сделки от всех лидов</small><b data-o="conv"></b></div>
             <div class="cell"><small>Бюджет на 1 сделку при этих конверсиях</small><b data-o="perOne"></b></div>
           </div>
         </div>
@@ -242,6 +244,7 @@
         <div class="card stage funnel">
           <h3>Воронка от показа до сделки</h3>
           <div id="bars"></div>
+          <p class="total" id="total"></p>
           <p class="note">Ширина полос — в логарифмической шкале, иначе брони не видно рядом с показами.</p>
         </div>
 
@@ -290,7 +293,7 @@
     else { revenue = deals * commRub * (mode === "agency" ? 1 - v.broker / 100 : v.own / 100); profit = revenue - invest; }
     return {
       imps, clicks, cpc: v.budget / clicks, leads, cpl: v.budget / leads, qleads, cpql: v.budget / qleads,
-      meets, cpmeet: v.budget / meets, books, cpbook: v.budget / books, deals, cpdeal: v.budget / deals, conv: deals / leads * 100,
+      meets, cpmeet: v.budget / meets, books, cpbook: v.budget / books, deals, cpdeal: v.budget / deals, conv: leads ? deals / leads * 100 : NaN,
       commRub, revenue, invest, profit, romi: profit / invest * 100, perDeal: invest / deals, perDealPct: invest / deals / v.check * 100, perOne: v.budget / x.deals
     };
   }
@@ -300,7 +303,7 @@
     const out = {
       fee: rub(v.fee), budget: rub(v.budget), cpm: rub(v.cpm), ctr: pct(v.ctr), imps: cnt(r.imps), cpc: rub2(r.cpc), clicks: cnt(r.clicks),
       cr: pct(v.cr), leads: cnt(r.leads), cpl: rub(r.cpl), qual: pct(v.qual), qleads: cnt(r.qleads), cpql: rub(r.cpql),
-      meet: pct(v.meet), meets: cnt(r.meets), cpmeet: rub(r.cpmeet), book: pct(v.book), books: cnt(r.books), cpbook: rub(r.cpbook), deal: pct(v.deal), deals: cnt(r.deals), cpdeal: rub(r.cpdeal), perOne: rub(r.perOne), conv: pct(Math.round(r.conv * 100) / 100),
+      meet: pct(v.meet), meets: cnt(r.meets), cpmeet: rub(r.cpmeet), book: pct(v.book), books: cnt(r.books), cpbook: rub(r.cpbook), deal: pct(v.deal), deals: cnt(r.deals), cpdeal: rub(r.cpdeal), perOne: rub(r.perOne), conv: pct(Math.round(r.conv * 10) / 10),
       check: rub(v.check), comm: pct(v.comm), commRub: rub(r.commRub), revenue: rub(r.revenue), invest: rub(r.invest), profit: rub(r.profit)
     };
     document.querySelectorAll("[data-o]").forEach((el) => { el.textContent = out[el.dataset.o]; });
@@ -337,6 +340,7 @@
 
     const steps = [["Показы", r.imps, null, 0], ["Клики", r.clicks, v.budget / r.clicks, v.ctr], ["Лиды", r.leads, r.cpl, v.cr], ["Целевые лиды", r.qleads, r.cpql, v.qual], ["Показы объекта", r.meets, r.cpmeet, v.meet], ["Брони", r.books, r.cpbook, v.book], ["Сделки", r.deals, r.cpdeal, v.deal]];
     const max = Math.log10(Math.max(r.imps, 10));
+    $("total").innerHTML = `Из всех лидов в сделку: <b>${out.conv}</b> <span style="white-space:nowrap">— ${cnt(r.deals)} из ${cnt(r.leads)}</span>`;
     $("bars").innerHTML = steps.map(([name, n, price, p], i) => {
       const w = n > 0 ? Math.max(2, Math.log10(Math.max(n, 1)) / max * 100) : 0;
       const conv = i ? `<em title="Конверсия из предыдущего этапа">↓ ${pct(p)}</em>` : "";
