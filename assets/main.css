@@ -617,8 +617,8 @@ body:has(.modal[open]) { overflow: hidden; }
 
 /* Срок акции «Сайт для ЖК в подарок»: до конца текущего месяца, текст ставит main.js */
 .jk-deadline { display: inline-block; padding: 3px 10px; border-radius: 999px; background: var(--gold-soft); color: var(--gold-ink); font-size: 13px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
-.jk-strip:not(.jk-offer) .jk-deadline { background: rgba(255, 255, 255, .18); color: #fff; }
-.jk-strip p .jk-deadline { margin-left: 4px; vertical-align: 2px; }
-.jk-left { background: #fbe4df; color: #b23a26; }
-.jk-strip:not(.jk-offer) .jk-left { background: #fff; color: #b23a26; }
+.jk-strip:not(.jk-offer) .jk-deadline { background: #fff; color: var(--ink); }
+.jk-deadline b { color: #b23a26; font-size: inherit; font-weight: 700; letter-spacing: 0; }
+.jk-strip p .jk-deadline { margin-left: 6px; vertical-align: 2px; }
 
+.jk-offer .jk-deadline { display: inline-block; }

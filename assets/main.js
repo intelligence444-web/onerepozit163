@@ -387,15 +387,13 @@ if (shotModal && shotModal.showModal) {
   const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
   const now = new Date();
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-  const text = `Акция до ${last}\u00a0${months[now.getMonth()]}`;
   const left = last - now.getDate(); // сколько дней после сегодняшнего
   const word = (n) => (n % 10 === 1 && n % 100 !== 11) ? "день" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "дня" : "дней";
-  const leftText = left === 0 ? "Последний день" : `${left === 1 ? "Остался" : "Осталось"} ${left}\u00a0${word(left)}`;
+  const tail = left === 0 ? "последний день" : `${left === 1 ? "остался" : "осталось"} ${left}\u00a0${word(left)}`;
   document.querySelectorAll("[data-deadline]").forEach((el) => {
-    el.textContent = text;
-    const tag = document.createElement("span");
-    tag.className = "jk-deadline jk-left";
-    tag.textContent = leftText;
-    el.after(" ", tag);
+    el.textContent = `До ${last}\u00a0${months[now.getMonth()]} · `;
+    const b = document.createElement("b");
+    b.textContent = tail;
+    el.append(b);
   });
 })();
