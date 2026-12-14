@@ -75,6 +75,7 @@
     .cell b { font-size: 18px; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .cell.in { background: var(--gold-soft); }
     .cell.key b { color: var(--accent); }
+    .cell.key.neg b { color: var(--bad); }
 
     .funnel h3 { margin-bottom: 14px; }
     .bar { display: grid; grid-template-columns: 150px 1fr 110px; gap: 12px; align-items: center; margin-bottom: 8px; font-size: 14px; }
@@ -314,7 +315,7 @@
         withMargin ? ["ROMI<br>(прибыль / вложения)", romi, r.romi < 0] : ["Доля в цене<br>квартиры", share]];
       cells = cell("Средний чек", out.check, "in") + cell("Сделки", out.deals) + cell("Продажи по сделкам", out.revenue) + cell("Вложения (бюджет + работа)", out.invest) +
         cell("Вложения на одну сделку", rub(r.perDeal), "key") + cell("Доля в цене квартиры", share, "key") +
-        (withMargin ? cell("Маржа", pct(v.margin), "in") + cell("Прибыль (маржа − вложения)", out.profit, "key") : "");
+        (withMargin ? cell("Маржа", pct(v.margin), "in") + cell("Прибыль (маржа − вложения)", out.profit, r.profit < 0 ? "key neg" : "key") : "");
     } else {
       const agency = mode === "agency";
       const total = r.deals * r.commRub, paidOut = total - r.revenue;
@@ -323,7 +324,7 @@
       cells = cell("Средний чек", out.check, "in") + cell("Комиссия", out.comm, "in") + cell("Комиссия с продажи", out.commRub) + cell("Сделки", out.deals) +
         cell("Комиссия со всех сделок", rub(total)) +
         (paidOut > 0.5 ? cell(agency ? `Выплаты агентам (${fmtInput(v.broker)}%)` : `Остаётся агентству (${fmtInput(100 - v.own)}%)`, rub(paidOut)) : "") +
-        cell(`Выручка ${who}`, out.revenue) + cell("Вложения (бюджет + работа)", out.invest) + cell(`Доход ${who}`, out.profit, "key");
+        cell(`Выручка ${who}`, out.revenue) + cell("Вложения (бюджет + работа)", out.invest) + cell(`Доход ${who}`, out.profit, r.profit < 0 ? "key neg" : "key");
     }
     kpis.forEach(([label, val, neg], i) => {
       const k = $("k" + (i + 1));
