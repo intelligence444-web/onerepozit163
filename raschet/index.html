@@ -167,13 +167,14 @@
           <legend>III. Отдел продаж</legend>
           <div class="field"><label for="meet">Назначена встреча (лично или зум)</label><div class="num"><input id="meet" inputmode="decimal"><span>%</span></div></div>
           <div class="field"><label for="book">Бронь после показа</label><div class="num"><input id="book" inputmode="decimal"><span>%</span></div></div>
+          <div class="field"><label for="deal">Сделка после брони <span class="hint">остальные брони сорвались</span></label><div class="num"><input id="deal" inputmode="decimal"><span>%</span></div></div>
         </fieldset>
         <fieldset>
           <legend>IV. Доход</legend>
           <div class="field"><label for="check">Средний чек квартиры</label><div class="num"><input id="check" inputmode="decimal"><span>₽</span></div></div>
           <div class="field" data-for="agency realtor"><label for="comm">Комиссия с продажи</label><div class="num"><input id="comm" inputmode="decimal"><span>%</span></div></div>
           <div class="field" data-for="agency"><label for="broker">Доля брокера (агента) из комиссии</label><div class="num"><input id="broker" inputmode="decimal"><span>%</span></div></div>
-          <div class="field" data-for="realtor"><label for="share">Доля агентства из комиссии</label><div class="num"><input id="share" inputmode="decimal"><span>%</span></div></div>
+          <div class="field" data-for="realtor"><label for="share">Доля агентства из комиссии <span class="hint">0 — частный риелтор, работает сам</span></label><div class="num"><input id="share" inputmode="decimal"><span>%</span></div></div>
           <div class="field" data-for="developer"><label for="margin">Маржа с квартиры <span class="hint">0 — не учитывать</span></label><div class="num"><input id="margin" inputmode="decimal"><span>%</span></div></div>
         </fieldset>
       </form>
@@ -220,7 +221,10 @@
             <div class="cell in"><small>Бронь после показа</small><b data-o="book"></b></div>
             <div class="cell"><small>Брони</small><b data-o="books"></b></div>
             <div class="cell key"><small>Цена брони</small><b data-o="cpbook"></b></div>
-            <div class="cell"><small>Итоговая конверсия (лид → бронь)</small><b data-o="conv"></b></div>
+            <div class="cell in"><small>Сделка после брони</small><b data-o="deal"></b></div>
+            <div class="cell"><small>Сделки</small><b data-o="deals"></b></div>
+            <div class="cell key"><small>Цена сделки</small><b data-o="cpdeal"></b></div>
+            <div class="cell"><small>Итоговая конверсия (лид → сделка)</small><b data-o="conv"></b></div>
           </div>
         </div>
 
@@ -230,7 +234,7 @@
         </div>
 
         <div class="card stage funnel">
-          <h3>Воронка от показа до брони</h3>
+          <h3>Воронка от показа до сделки</h3>
           <div id="bars"></div>
           <p class="note">Ширина полос — в логарифмической шкале, иначе брони не видно рядом с показами.</p>
         </div>
@@ -244,7 +248,7 @@
 <script>
 (() => {
   // Значения по умолчанию — как в таблице «Декомпозиция Недвижимость»
-  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, check: 7000000, comm: 2, broker: 50, share: 0, margin: 0 };
+  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, deal: 100, check: 7000000, comm: 2, broker: 50, share: 0, margin: 0 };
   const MODES = { developer: "застройщика", agency: "агентства", realtor: "риелтора" };
   let mode = "agency";
   const KEYS = Object.keys(DEF);
@@ -267,15 +271,16 @@
     const qleads = leads * v.qual / 100;
     const meets = qleads * v.meet / 100;
     const books = meets * v.book / 100;
+    const deals = books * v.deal / 100;
     const commRub = v.check * v.comm / 100;
     const invest = v.budget + v.fee;
     let revenue, profit;
-    if (mode === "developer") { revenue = books * v.check; profit = revenue * v.margin / 100 - invest; }
-    else { revenue = books * commRub * (1 - (mode === "agency" ? v.broker : v.share) / 100); profit = revenue - invest; }
+    if (mode === "developer") { revenue = deals * v.check; profit = revenue * v.margin / 100 - invest; }
+    else { revenue = deals * commRub * (1 - (mode === "agency" ? v.broker : v.share) / 100); profit = revenue - invest; }
     return {
       imps, clicks, cpc: v.budget / clicks, leads, cpl: v.budget / leads, qleads, cpql: v.budget / qleads,
-      meets, cpmeet: v.budget / meets, books, cpbook: v.budget / books, conv: books / leads * 100,
-      commRub, revenue, invest, profit, romi: profit / invest * 100, perDeal: invest / books, perDealPct: invest / books / v.check * 100
+      meets, cpmeet: v.budget / meets, books, cpbook: v.budget / books, deals, cpdeal: v.budget / deals, conv: deals / leads * 100,
+      commRub, revenue, invest, profit, romi: profit / invest * 100, perDeal: invest / deals, perDealPct: invest / deals / v.check * 100
     };
   }
 
@@ -284,7 +289,7 @@
     const out = {
       fee: rub(v.fee), budget: rub(v.budget), cpm: rub(v.cpm), ctr: pct(v.ctr), imps: cnt(r.imps), cpc: rub2(r.cpc), clicks: cnt(r.clicks),
       cr: pct(v.cr), leads: cnt(r.leads), cpl: rub(r.cpl), qual: pct(v.qual), qleads: cnt(r.qleads), cpql: rub(r.cpql),
-      meet: pct(v.meet), meets: cnt(r.meets), cpmeet: rub(r.cpmeet), book: pct(v.book), books: cnt(r.books), cpbook: rub(r.cpbook), conv: pct(Math.round(r.conv * 100) / 100),
+      meet: pct(v.meet), meets: cnt(r.meets), cpmeet: rub(r.cpmeet), book: pct(v.book), books: cnt(r.books), cpbook: rub(r.cpbook), deal: pct(v.deal), deals: cnt(r.deals), cpdeal: rub(r.cpdeal), conv: pct(Math.round(r.conv * 100) / 100),
       check: rub(v.check), comm: pct(v.comm), commRub: rub(r.commRub), revenue: rub(r.revenue), invest: rub(r.invest), profit: rub(r.profit)
     };
     document.querySelectorAll("[data-o]").forEach((el) => { el.textContent = out[el.dataset.o]; });
@@ -294,17 +299,17 @@
     let kpis, cells;
     if (mode === "developer") {
       const withMargin = v.margin > 0;
-      kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], ["Продажи<br>по броням", rub(r.revenue)],
-        withMargin ? ["Прибыль<br>за месяц", rub(r.profit), r.profit < 0] : ["Вложения<br>на одну бронь", rub(r.perDeal)],
+      kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], ["Продажи<br>по сделкам", rub(r.revenue)],
+        withMargin ? ["Прибыль<br>за месяц", rub(r.profit), r.profit < 0] : ["Вложения<br>на одну сделку", rub(r.perDeal)],
         withMargin ? ["ROMI<br>(прибыль / вложения)", romi, r.romi < 0] : ["Доля в цене<br>квартиры", share]];
-      cells = cell("Средний чек", out.check, "in") + cell("Брони", out.books) + cell("Продажи по броням", out.revenue) + cell("Вложения (бюджет + работа)", out.invest) +
-        cell("Вложения на одну бронь", rub(r.perDeal), "key") + cell("Доля в цене квартиры", share, "key") +
+      cells = cell("Средний чек", out.check, "in") + cell("Сделки", out.deals) + cell("Продажи по сделкам", out.revenue) + cell("Вложения (бюджет + работа)", out.invest) +
+        cell("Вложения на одну сделку", rub(r.perDeal), "key") + cell("Доля в цене квартиры", share, "key") +
         (withMargin ? cell("Маржа", pct(v.margin), "in") + cell("Прибыль (маржа − вложения)", out.profit, "key") : "");
     } else {
       const cut = mode === "agency" ? v.broker : v.share;
       const cutLabel = mode === "agency" ? "брокеру / агенту" : "агентству";
-      kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], ["Выручка<br>с броней", rub(r.revenue)], ["Доход<br>за месяц", rub(r.profit), r.profit < 0], ["ROMI<br>(доход / вложения)", romi, r.romi < 0]];
-      cells = cell("Средний чек", out.check, "in") + cell("Комиссия", out.comm, "in") + cell("Комиссия с продажи", out.commRub) + cell("Брони", out.books) +
+      kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], ["Выручка<br>со сделок", rub(r.revenue)], ["Доход<br>за месяц", rub(r.profit), r.profit < 0], ["ROMI<br>(доход / вложения)", romi, r.romi < 0]];
+      cells = cell("Средний чек", out.check, "in") + cell("Комиссия", out.comm, "in") + cell("Комиссия с продажи", out.commRub) + cell("Сделки", out.deals) +
         cell(cut > 0 ? `Выручка (−${fmtInput(cut)}% ${cutLabel})` : "Выручка", out.revenue) + cell("Вложения (бюджет + работа)", out.invest) + cell("Доход", out.profit, "key");
     }
     kpis.forEach(([label, val, neg], i) => {
@@ -313,7 +318,7 @@
     });
     $("income").innerHTML = cells;
 
-    const steps = [["Показы", r.imps, null], ["Клики", r.clicks, v.budget / r.clicks], ["Лиды", r.leads, r.cpl], ["Целевые лиды", r.qleads, r.cpql], ["Показы объекта", r.meets, r.cpmeet], ["Брони", r.books, r.cpbook]];
+    const steps = [["Показы", r.imps, null], ["Клики", r.clicks, v.budget / r.clicks], ["Лиды", r.leads, r.cpl], ["Целевые лиды", r.qleads, r.cpql], ["Показы объекта", r.meets, r.cpmeet], ["Брони", r.books, r.cpbook], ["Сделки", r.deals, r.cpdeal]];
     const max = Math.log10(Math.max(r.imps, 10));
     $("bars").innerHTML = steps.map(([name, n, price]) => {
       const w = n > 0 ? Math.max(2, Math.log10(Math.max(n, 1)) / max * 100) : 0;
