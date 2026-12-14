@@ -259,8 +259,8 @@
 
   const rub = (n) => isFinite(n) ? Math.round(n).toLocaleString("ru-RU") + " ₽" : "—";
   const rub2 = (n) => isFinite(n) ? n.toLocaleString("ru-RU", { minimumFractionDigits: n < 1000 ? 2 : 0, maximumFractionDigits: n < 1000 ? 2 : 0 }) + " ₽" : "—";
-  // До 10 штук показываем с одной десятой: иначе «1 сделка» при выручке за 1,2 сделки выглядит как ошибка
-  const cnt = (n) => !isFinite(n) ? "—" : n < 10 ? (Math.round(n * 10) / 10).toLocaleString("ru-RU") : Math.round(n).toLocaleString("ru-RU");
+  // До 10 штук показываем с сотыми: иначе «1 сделка» при выручке за 1,2 сделки выглядит как ошибка
+  const cnt = (n) => !isFinite(n) ? "—" : n < 10 ? n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) : Math.round(n).toLocaleString("ru-RU");
   const pct = (n) => isFinite(n) ? n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + "%" : "—";
   const parse = (s) => { const v = parseFloat(String(s).replace(/\s| /g, "").replace(",", ".")); return isFinite(v) ? v : 0; };
   const fmtInput = (v) => v.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
