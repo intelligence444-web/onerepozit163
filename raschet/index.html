@@ -259,8 +259,7 @@
 
   const rub = (n) => isFinite(n) ? Math.round(n).toLocaleString("ru-RU") + " ₽" : "—";
   const rub2 = (n) => isFinite(n) ? n.toLocaleString("ru-RU", { minimumFractionDigits: n < 1000 ? 2 : 0, maximumFractionDigits: n < 1000 ? 2 : 0 }) + " ₽" : "—";
-  // До 10 штук показываем с сотыми: иначе «1 сделка» при выручке за 1,2 сделки выглядит как ошибка
-  const cnt = (n) => !isFinite(n) ? "—" : n < 10 ? n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) : Math.round(n).toLocaleString("ru-RU");
+  const cnt = (n) => isFinite(n) ? Math.round(n).toLocaleString("ru-RU") : "—";
   const pct = (n) => isFinite(n) ? n.toLocaleString("ru-RU", { maximumFractionDigits: 2 }) + "%" : "—";
   const parse = (s) => { const v = parseFloat(String(s).replace(/\s| /g, "").replace(",", ".")); return isFinite(v) ? v : 0; };
   const fmtInput = (v) => v.toLocaleString("ru-RU", { maximumFractionDigits: 2 });
@@ -268,13 +267,18 @@
   function read() { const o = {}; KEYS.forEach((k) => o[k] = parse($(k).value)); return o; }
 
   function calc(v) {
-    const imps = v.budget / v.cpm * 1000;
-    const clicks = imps * v.ctr / 100;
-    const leads = clicks * v.cr / 100;
-    const qleads = leads * v.qual / 100;
-    const meets = qleads * v.meet / 100;
-    const books = meets * v.book / 100;
-    const deals = books * v.deal / 100;
+    // Воронку считаем точно, как в таблице, а показываем целые числа. Цены этапов и деньги — от тех же целых,
+    // чтобы на экране сходилось: 1 сделка × комиссия = выручка (решено 14.12.2026).
+    // Каждый этап отдельно не округляем: на маленьких цифрах это завышает итог (2,47 → 3 показа → 2 сделки вместо 1).
+    const x = {};
+    x.imps = v.budget / v.cpm * 1000;
+    x.clicks = x.imps * v.ctr / 100;
+    x.leads = x.clicks * v.cr / 100;
+    x.qleads = x.leads * v.qual / 100;
+    x.meets = x.qleads * v.meet / 100;
+    x.books = x.meets * v.book / 100;
+    x.deals = x.books * v.deal / 100;
+    const [imps, clicks, leads, qleads, meets, books, deals] = ["imps", "clicks", "leads", "qleads", "meets", "books", "deals"].map((k) => Math.round(x[k]));
     const commRub = v.check * v.comm / 100;
     const invest = v.budget + v.fee;
     let revenue, profit;
@@ -324,12 +328,11 @@
     });
     $("income").innerHTML = cells;
 
-    const steps = [["Показы", r.imps, null], ["Клики", r.clicks, v.budget / r.clicks], ["Лиды", r.leads, r.cpl], ["Целевые лиды", r.qleads, r.cpql], ["Показы объекта", r.meets, r.cpmeet], ["Брони", r.books, r.cpbook], ["Сделки", r.deals, r.cpdeal]];
+    const steps = [["Показы", r.imps, null, 0], ["Клики", r.clicks, v.budget / r.clicks, v.ctr], ["Лиды", r.leads, r.cpl, v.cr], ["Целевые лиды", r.qleads, r.cpql, v.qual], ["Показы объекта", r.meets, r.cpmeet, v.meet], ["Брони", r.books, r.cpbook, v.book], ["Сделки", r.deals, r.cpdeal, v.deal]];
     const max = Math.log10(Math.max(r.imps, 10));
-    $("bars").innerHTML = steps.map(([name, n, price], i) => {
+    $("bars").innerHTML = steps.map(([name, n, price, p], i) => {
       const w = n > 0 ? Math.max(2, Math.log10(Math.max(n, 1)) / max * 100) : 0;
-      const prev = i ? steps[i - 1][1] : 0;
-      const conv = i && prev > 0 ? `<em title="Конверсия из предыдущего этапа">↓ ${pct(Math.round(n / prev * 1000) / 10)}</em>` : "";
+      const conv = i ? `<em title="Конверсия из предыдущего этапа">↓ ${pct(p)}</em>` : "";
       return `<div class="bar"><span class="nm">${name}${conv}</span><div class="track"><div class="fill" style="width:${isFinite(w) ? w : 0}%"></div></div><span class="val">${cnt(n)}${price ? `<em>${rub(price)}</em>` : ""}</span></div>`;
     }).join("");
 
