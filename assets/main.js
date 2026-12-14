@@ -381,3 +381,12 @@ if (shotModal && shotModal.showModal) {
   addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(draw); } }, { passive: true });
   draw();
 })();
+
+// Срок акции «Сайт для ЖК в подарок»: всегда до последнего дня текущего месяца
+(() => {
+  const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+  const now = new Date();
+  const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+  const text = `Акция до ${last}\u00a0${months[now.getMonth()]}`;
+  document.querySelectorAll("[data-deadline]").forEach((el) => { el.textContent = text; });
+})();
