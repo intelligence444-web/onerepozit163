@@ -635,3 +635,5 @@ body:has(.modal[open]) { overflow: hidden; }
 @media (max-width: 1180px) { .svc-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 760px) { .svc-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 480px) { .svc-grid { grid-template-columns: 1fr; } .svc { flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 12px; padding: 18px; } .svc .ico-3d { width: 52px; height: 52px; margin: -4px 0; } .svc ul { flex-basis: 100%; margin-top: 12px; } .svc-more { padding-top: 12px; } }
+.svc-note { margin-top: 14px; padding: 16px 22px; border-radius: var(--r-card); background: var(--gold-soft); color: var(--graphite); font-size: 15.5px; }
+.svc-note b { color: var(--ink); font-weight: 600; }
