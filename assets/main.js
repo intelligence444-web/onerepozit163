@@ -312,7 +312,7 @@ updateSteps();
 /* ---------- Появление блоков ---------- */
 
 if (!reduceMotion && "IntersectionObserver" in window) {
-  const items = document.querySelectorAll(".svc, .funnel li, .clients li, .steps li");
+  const items = document.querySelectorAll(".channel, .included li, .funnel li, .clients li, .steps li");
   const io = new IntersectionObserver((entries) => {
     entries.forEach((e) => {
       if (!e.isIntersecting) return;
