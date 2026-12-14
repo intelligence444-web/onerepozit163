@@ -83,6 +83,9 @@ const firstVisit = (() => {
   return fresh;
 })();
 
+// Время открытия страницы: от него считаем, сколько секунд человек провёл на сайте до заявки
+const PAGE_START = Date.now();
+
 function visitSource() {
   const uid = document.cookie.match(/(?:^|;\s*)_ym_uid=([^;]+)/);
   return { utm: firstVisit.utm || location.search, ym_uid: uid ? uid[1] : "", referrer: firstVisit.referrer };
@@ -137,6 +140,7 @@ function leadForm(form, getLead, onSent) {
       page: location.href,
       ...visitSource(),
       consent: new Date().toISOString(), // когда человек отметил согласие на обработку данных
+      fill: Math.round((Date.now() - PAGE_START) / 1000), // секунд на странице до отправки: функция отсеивает быстрее 3 с и без отметки (боты)
     };
 
     // Вкладку благодарности открываем сразу, пока идёт нажатие, иначе браузер заблокирует её как всплывающее окно

@@ -14,7 +14,7 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
   fn.handler({ httpMethod: method, headers: { Origin: origin }, body: typeof body === "string" ? body : JSON.stringify(body) });
 
 (async () => {
-  const lead = { name: "Иван <script>", contact: "+7 (900) 123-45-67", request: "Лендинг и реклама", source: "Попап «Обсудить сайт и рекламу»", extras: ["Квиз", "Аналитика"], urgent: true, page: "https://site.ru/", utm: "", consent: "2026-10-28T10:00:00Z", hacker: "x" };
+  const lead = { name: "Иван <script>", contact: "+7 (900) 123-45-67", request: "Лендинг и реклама", source: "Попап «Обсудить сайт и рекламу»", extras: ["Квиз", "Аналитика"], urgent: true, page: "https://site.ru/", utm: "", consent: "2026-10-28T10:00:00Z", hacker: "x", fill: 25 };
 
   let r = await call(lead);
   assert.strictEqual(r.statusCode, 200);
@@ -37,6 +37,29 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
   r = await fn.handler({ httpMethod: "POST", headers: { origin: "https://site.ru" }, isBase64Encoded: true, body: Buffer.from(JSON.stringify(lead)).toString("base64") });
   assert.strictEqual(r.statusCode, 200, "тело в base64");
 
+
+  // Защита от ботов
+  {
+    const S = fn._spamReason, ok = { contact: "+7 (920) 273-43-77", fill: 30 };
+    assert.strictEqual(S(ok, ""), null, "живая заявка проходит");
+    assert.strictEqual(S({ contact: "@ivan_petrov", fill: 10 }, ""), null, "ник в Telegram проходит");
+    assert.match(S({ contact: "+7 900 123-45-67" }, ""), /без отметки/, "прислали в обход сайта");
+    assert.match(S({ ...ok, fill: 1 }, ""), /за 1 с/, "слишком быстро");
+    assert.match(S({ ...ok, website: "x" }, ""), /скрытое/);
+    assert.match(S({ ...ok, contact: "+7 (999) 999-99-99" }, ""), /одинаковых/);
+    assert.match(S({ ...ok, contact: "+7 (100) 123-45-67" }, ""), /неверный/);
+    assert.match(S({ ...ok, contact: "+7 900 123" }, ""), /неверный/);
+    const t = 1e12;
+    for (let i = 0; i < 3; i++) assert.strictEqual(S(ok, "1.2.3.4", t + i), null);
+    assert.match(S(ok, "1.2.3.4", t + 5), /3 заявок/, "четвёртая с одного IP");
+    assert.strictEqual(S(ok, "1.2.3.4", t + 11 * 60 * 1000), null, "через 10 минут снова можно");
+    const before = sent.length;
+    fn._setTransport({ sendMail: async (m) => { sent.push(m); return {}; } });
+    const r = await call({ ...lead, fill: 1 });
+    assert.strictEqual(r.statusCode, 200, "боту отвечаем «принято»");
+    assert.match(JSON.parse(r.body).mail, /пропущено/);
+    assert.strictEqual(sent.length, before, "письмо боту не уходит");
+  }
   fn._setTransport({ sendMail: async () => { throw new Error("auth"); } });
   r = await call(lead);
   assert.strictEqual(r.statusCode, 502, "почта не приняла письмо");
@@ -52,7 +75,7 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
   fn._setFetch(async (url, opt) => { posts.push({ url, opt }); return { ok: true, text: async () => "" }; });
   const box = [];
   fn._setTransport({ sendMail: async (m) => { box.push(m); } });
-  const lead = { name: "Наталья", contact: "+7 920 825-25-26", source: "Квиз «Аудит рекламы»", request: "Аудит рекламы", project: "город: Орёл; кто вы: Застройщик; Яндекс Директ", page: "https://site.ru/?utm_source=yandex", utm: "?utm_term=none.mobile.Орёл&utm_source=yandex&utm_campaign=mariupol&yclid=55", ym_uid: "1793353291284324861", referrer: "https://yandex.ru/", consent: "2026-10-30T10:00:00Z" };
+  const lead = { name: "Наталья", contact: "+7 920 825-25-26", source: "Квиз «Аудит рекламы»", request: "Аудит рекламы", project: "город: Орёл; кто вы: Застройщик; Яндекс Директ", page: "https://site.ru/?utm_source=yandex", utm: "?utm_term=none.mobile.Орёл&utm_source=yandex&utm_campaign=mariupol&yclid=55", ym_uid: "1793353291284324861", referrer: "https://yandex.ru/", consent: "2026-10-30T10:00:00Z", fill: 40 };
   let r = await fn.handler({ httpMethod: "POST", headers: { Origin: "https://site.ru" }, requestContext: { identity: { sourceIp: "212.59.107.98" } }, body: JSON.stringify(lead) });
   assert.strictEqual(r.statusCode, 200);
   assert.strictEqual(posts[0].url, "https://platform-api.max.ru/messages?chat_id=-123&disable_link_preview=true");

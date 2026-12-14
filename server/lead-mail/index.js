@@ -118,6 +118,32 @@ async function sendMax(lead) {
   if (!res.ok) throw new Error(`max ${res.status} ${(await res.text()).slice(0, 200)}`);
 }
 
+// Защита от ботов (14.12.2026). Сайт присылает fill — сколько секунд прошло от открытия страницы до заявки.
+// Нет отметки — заявку прислали в обход сайта; меньше 3 секунд — форму заполнил бот.
+// Номер: российский, 11 цифр, код 3xx, 4xx, 8xx или 9xx, не одна цифра подряд. С одного IP — не больше 3 заявок за 10 минут.
+const MIN_FILL = 3;
+const recent = new Map(); // IP → времена заявок; живёт, пока работает экземпляр функции
+function spamReason(lead, ip, now = Date.now()) {
+  if (lead.website) return "скрытое поле";
+  const fill = Number(lead.fill);
+  if (lead.fill == null || !Number.isFinite(fill)) return "без отметки времени";
+  if (fill < MIN_FILL) return `заполнили за ${fill} с`;
+  const contact = String(lead.contact || "");
+  if (/^[\s(+]*\d/.test(contact)) {
+    const d = contact.replace(/\D/g, "");
+    if (d.length !== 11 || !/^[78][3489]/.test(d)) return "неверный номер";
+    if (/(\d)\1{6}/.test(d.slice(1))) return "номер из одинаковых цифр";
+  }
+  if (ip) {
+    const list = (recent.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+    list.push(now);
+    recent.set(ip, list);
+    if (recent.size > 5000) recent.clear();
+    if (list.length > 3) return "больше 3 заявок с одного IP за 10 минут";
+  }
+  return null;
+}
+
 // Транспорт можно подменить в тестах
 let transport = null;
 const getTransport = () => transport || (transport = nodemailer.createTransport({
@@ -149,6 +175,12 @@ module.exports.handler = async (event) => {
   }
 
   lead.ip = clientIp(event, headers);
+  // Боту отвечаем «принято», чтобы он не подбирал обход, но никуда не отправляем
+  const spam = spamReason(lead, lead.ip);
+  if (spam) {
+    console.warn("spam", spam, lead.ip);
+    return reply(200, { ok: true, mail: `пропущено: ${spam}`, max: `пропущено: ${spam}` }, origin);
+  }
   const table = rows(lead);
   const about = lead.request || lead.estimate || lead.project || "заявка";
   const mail = getTransport().sendMail({
@@ -175,3 +207,4 @@ module.exports.handler = async (event) => {
 module.exports._setTransport = (t) => { transport = t; };
 module.exports._setFetch = (f) => { maxFetch = f; };
 module.exports._maxText = maxText;
+module.exports._spamReason = spamReason;
