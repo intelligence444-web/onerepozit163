@@ -160,7 +160,7 @@
           <legend>IV. Доход</legend>
           <div class="field"><label for="check">Средний чек квартиры</label><div class="num"><input id="check" inputmode="decimal"><span>₽</span></div></div>
           <div class="field"><label for="comm">Комиссия с продажи</label><div class="num"><input id="comm" inputmode="decimal"><span>%</span></div></div>
-          <div class="field"><label for="broker">Отдаём брокеру из комиссии</label><div class="num"><input id="broker" inputmode="decimal"><span>%</span></div></div>
+          <div class="field"><label for="broker">Доля брокера (агента) из комиссии</label><div class="num"><input id="broker" inputmode="decimal"><span>%</span></div></div>
         </fieldset>
       </form>
 
@@ -217,7 +217,7 @@
             <div class="cell in"><small>Комиссия</small><b data-o="comm"></b></div>
             <div class="cell"><small>Комиссия с продажи</small><b data-o="commRub"></b></div>
             <div class="cell"><small>Брони</small><b data-o="books"></b></div>
-            <div class="cell"><small id="revLabel">Выручка (−50% брокеру)</small><b data-o="revenue"></b></div>
+            <div class="cell"><small id="revLabel">Выручка (−50% брокеру / агенту)</small><b data-o="revenue"></b></div>
             <div class="cell"><small>Вложения (бюджет + работа)</small><b data-o="invest"></b></div>
             <div class="cell key"><small>Доход</small><b data-o="profit"></b></div>
           </div>
@@ -279,7 +279,7 @@
       check: rub(v.check), comm: pct(v.comm), commRub: rub(r.commRub), revenue: rub(r.revenue), invest: rub(r.invest), profit: rub(r.profit)
     };
     document.querySelectorAll("[data-o]").forEach((el) => { el.textContent = out[el.dataset.o]; });
-    $("revLabel").textContent = `Выручка (−${fmtInput(v.broker)}% брокеру)`;
+    $("revLabel").textContent = `Выручка (−${fmtInput(v.broker)}% брокеру / агенту)`;
     $("s-invest").textContent = rub(r.invest);
     $("s-revenue").textContent = rub(r.revenue);
     $("s-profit").textContent = rub(r.profit);
