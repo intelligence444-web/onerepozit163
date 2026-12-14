@@ -388,5 +388,14 @@ if (shotModal && shotModal.showModal) {
   const now = new Date();
   const last = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
   const text = `Акция до ${last}\u00a0${months[now.getMonth()]}`;
-  document.querySelectorAll("[data-deadline]").forEach((el) => { el.textContent = text; });
+  const left = last - now.getDate(); // сколько дней после сегодняшнего
+  const word = (n) => (n % 10 === 1 && n % 100 !== 11) ? "день" : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)) ? "дня" : "дней";
+  const leftText = left === 0 ? "Последний день" : `${left === 1 ? "Остался" : "Осталось"} ${left}\u00a0${word(left)}`;
+  document.querySelectorAll("[data-deadline]").forEach((el) => {
+    el.textContent = text;
+    const tag = document.createElement("span");
+    tag.className = "jk-deadline jk-left";
+    tag.textContent = leftText;
+    el.after(" ", tag);
+  });
 })();
