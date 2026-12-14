@@ -20,6 +20,7 @@
       --r-card: 20px; --r-control: 8px;
     }
     *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body { margin: 0; background: var(--mist); color: var(--ink); font: 16px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
     h1, h2, h3, p { margin: 0; }
     .wrap { max-width: 1240px; margin: 0 auto; padding: 24px clamp(16px, 3vw, 32px) 48px; }
@@ -36,6 +37,11 @@
     .btn-main:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     .btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+    .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; background: var(--mist); padding: 4px; border-radius: 10px; margin-bottom: 18px; }
+    .modes button { font: inherit; font-size: 14px; font-weight: 600; border: 0; background: transparent; color: var(--graphite); padding: 8px 4px; border-radius: 7px; cursor: pointer; }
+    .modes button[aria-checked="true"] { background: #fff; color: var(--accent); box-shadow: 0 1px 3px rgba(21,23,26,.12); }
+    .modes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .field label .hint { display: block; font-size: 12px; }
     .grid { display: grid; grid-template-columns: 360px 1fr; gap: 20px; align-items: start; }
     .card { background: #fff; border-radius: var(--r-card); padding: 20px; border: 1px solid var(--line); }
     .inputs { position: sticky; top: 16px; }
@@ -122,6 +128,7 @@
         <p class="brand">Рекламный движок в недвижимости</p>
         <h1>Расчёт окупаемости рекламы</h1>
         <p class="hint print-only" id="printDate"></p>
+        <p class="hint print-only" id="printMode"></p>
       </div>
       <div class="client">
         <input id="client" type="text" placeholder="Клиент или ЖК" aria-label="Клиент или ЖК">
@@ -136,6 +143,11 @@
 
     <div class="grid">
       <form class="card inputs" id="form" autocomplete="off" onsubmit="return false">
+        <div class="modes" role="radiogroup" aria-label="Для кого расчёт">
+          <button type="button" role="radio" data-mode="developer">Застройщик</button>
+          <button type="button" role="radio" data-mode="agency">Агентство</button>
+          <button type="button" role="radio" data-mode="realtor">Риелтор</button>
+        </div>
         <h2>Исходные данные</h2>
         <p class="hint">Меняйте цифры — расчёт справа обновится сразу. Всё за месяц.</p>
 
@@ -159,17 +171,19 @@
         <fieldset>
           <legend>IV. Доход</legend>
           <div class="field"><label for="check">Средний чек квартиры</label><div class="num"><input id="check" inputmode="decimal"><span>₽</span></div></div>
-          <div class="field"><label for="comm">Комиссия с продажи</label><div class="num"><input id="comm" inputmode="decimal"><span>%</span></div></div>
-          <div class="field"><label for="broker">Доля брокера (агента) из комиссии</label><div class="num"><input id="broker" inputmode="decimal"><span>%</span></div></div>
+          <div class="field" data-for="agency realtor"><label for="comm">Комиссия с продажи</label><div class="num"><input id="comm" inputmode="decimal"><span>%</span></div></div>
+          <div class="field" data-for="agency"><label for="broker">Доля брокера (агента) из комиссии</label><div class="num"><input id="broker" inputmode="decimal"><span>%</span></div></div>
+          <div class="field" data-for="realtor"><label for="share">Доля агентства из комиссии</label><div class="num"><input id="share" inputmode="decimal"><span>%</span></div></div>
+          <div class="field" data-for="developer"><label for="margin">Маржа с квартиры <span class="hint">0 — не учитывать</span></label><div class="num"><input id="margin" inputmode="decimal"><span>%</span></div></div>
         </fieldset>
       </form>
 
       <section class="results" aria-live="polite">
         <div class="summary">
-          <div class="kpi"><small>Вложения<br>(бюджет + работа)</small><b id="s-invest"></b></div>
-          <div class="kpi"><small>Выручка<br>с броней</small><b id="s-revenue"></b></div>
-          <div class="kpi main" id="k-profit"><small>Доход<br>за месяц</small><b id="s-profit"></b></div>
-          <div class="kpi" id="k-romi"><small>ROMI<br>(доход / вложения)</small><b id="s-romi"></b></div>
+          <div class="kpi" id="k1"><small></small><b></b></div>
+          <div class="kpi" id="k2"><small></small><b></b></div>
+          <div class="kpi main" id="k3"><small></small><b></b></div>
+          <div class="kpi" id="k4"><small></small><b></b></div>
         </div>
 
         <div class="card stage">
@@ -212,15 +226,7 @@
 
         <div class="card stage">
           <h3><i>IV</i>Доход</h3>
-          <div class="cells">
-            <div class="cell in"><small>Средний чек</small><b data-o="check"></b></div>
-            <div class="cell in"><small>Комиссия</small><b data-o="comm"></b></div>
-            <div class="cell"><small>Комиссия с продажи</small><b data-o="commRub"></b></div>
-            <div class="cell"><small>Брони</small><b data-o="books"></b></div>
-            <div class="cell"><small id="revLabel">Выручка (−50% брокеру / агенту)</small><b data-o="revenue"></b></div>
-            <div class="cell"><small>Вложения (бюджет + работа)</small><b data-o="invest"></b></div>
-            <div class="cell key"><small>Доход</small><b data-o="profit"></b></div>
-          </div>
+          <div class="cells" id="income"></div>
         </div>
 
         <div class="card stage funnel">
@@ -238,7 +244,9 @@
 <script>
 (() => {
   // Значения по умолчанию — как в таблице «Декомпозиция Недвижимость»
-  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, check: 7000000, comm: 2, broker: 50 };
+  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, check: 7000000, comm: 2, broker: 50, share: 0, margin: 0 };
+  const MODES = { developer: "застройщика", agency: "агентства", realtor: "риелтора" };
+  let mode = "agency";
   const KEYS = Object.keys(DEF);
   const STORE = "raschet-v1";
   const $ = (id) => document.getElementById(id);
@@ -260,13 +268,14 @@
     const meets = qleads * v.meet / 100;
     const books = meets * v.book / 100;
     const commRub = v.check * v.comm / 100;
-    const revenue = books * commRub * (1 - v.broker / 100);
     const invest = v.budget + v.fee;
-    const profit = revenue - invest;
+    let revenue, profit;
+    if (mode === "developer") { revenue = books * v.check; profit = revenue * v.margin / 100 - invest; }
+    else { revenue = books * commRub * (1 - (mode === "agency" ? v.broker : v.share) / 100); profit = revenue - invest; }
     return {
       imps, clicks, cpc: v.budget / clicks, leads, cpl: v.budget / leads, qleads, cpql: v.budget / qleads,
       meets, cpmeet: v.budget / meets, books, cpbook: v.budget / books, conv: books / leads * 100,
-      commRub, revenue, invest, profit, romi: profit / invest * 100
+      commRub, revenue, invest, profit, romi: profit / invest * 100, perDeal: invest / books, perDealPct: invest / books / v.check * 100
     };
   }
 
@@ -279,13 +288,30 @@
       check: rub(v.check), comm: pct(v.comm), commRub: rub(r.commRub), revenue: rub(r.revenue), invest: rub(r.invest), profit: rub(r.profit)
     };
     document.querySelectorAll("[data-o]").forEach((el) => { el.textContent = out[el.dataset.o]; });
-    $("revLabel").textContent = `Выручка (−${fmtInput(v.broker)}% брокеру / агенту)`;
-    $("s-invest").textContent = rub(r.invest);
-    $("s-revenue").textContent = rub(r.revenue);
-    $("s-profit").textContent = rub(r.profit);
-    $("s-romi").textContent = isFinite(r.romi) ? Math.round(r.romi).toLocaleString("ru-RU") + "%" : "—";
-    $("k-profit").classList.toggle("neg", r.profit < 0);
-    $("k-romi").classList.toggle("neg", r.romi < 0);
+    const romi = isFinite(r.romi) ? Math.round(r.romi).toLocaleString("ru-RU") + "%" : "—";
+    const share = pct(Math.round(r.perDealPct * 100) / 100);
+    const cell = (label, val, cls = "") => `<div class="cell ${cls}"><small>${label}</small><b>${val}</b></div>`;
+    let kpis, cells;
+    if (mode === "developer") {
+      const withMargin = v.margin > 0;
+      kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], ["Продажи<br>по броням", rub(r.revenue)],
+        withMargin ? ["Прибыль<br>за месяц", rub(r.profit), r.profit < 0] : ["Вложения<br>на одну бронь", rub(r.perDeal)],
+        withMargin ? ["ROMI<br>(прибыль / вложения)", romi, r.romi < 0] : ["Доля в цене<br>квартиры", share]];
+      cells = cell("Средний чек", out.check, "in") + cell("Брони", out.books) + cell("Продажи по броням", out.revenue) + cell("Вложения (бюджет + работа)", out.invest) +
+        cell("Вложения на одну бронь", rub(r.perDeal), "key") + cell("Доля в цене квартиры", share, "key") +
+        (withMargin ? cell("Маржа", pct(v.margin), "in") + cell("Прибыль (маржа − вложения)", out.profit, "key") : "");
+    } else {
+      const cut = mode === "agency" ? v.broker : v.share;
+      const cutLabel = mode === "agency" ? "брокеру / агенту" : "агентству";
+      kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], ["Выручка<br>с броней", rub(r.revenue)], ["Доход<br>за месяц", rub(r.profit), r.profit < 0], ["ROMI<br>(доход / вложения)", romi, r.romi < 0]];
+      cells = cell("Средний чек", out.check, "in") + cell("Комиссия", out.comm, "in") + cell("Комиссия с продажи", out.commRub) + cell("Брони", out.books) +
+        cell(cut > 0 ? `Выручка (−${fmtInput(cut)}% ${cutLabel})` : "Выручка", out.revenue) + cell("Вложения (бюджет + работа)", out.invest) + cell("Доход", out.profit, "key");
+    }
+    kpis.forEach(([label, val, neg], i) => {
+      const k = $("k" + (i + 1));
+      k.querySelector("small").innerHTML = label; k.querySelector("b").textContent = val; k.classList.toggle("neg", !!neg);
+    });
+    $("income").innerHTML = cells;
 
     const steps = [["Показы", r.imps, null], ["Клики", r.clicks, v.budget / r.clicks], ["Лиды", r.leads, r.cpl], ["Целевые лиды", r.qleads, r.cpql], ["Показы объекта", r.meets, r.cpmeet], ["Брони", r.books, r.cpbook]];
     const max = Math.log10(Math.max(r.imps, 10));
@@ -297,8 +323,15 @@
     save(v);
   }
 
+  function setMode(m) {
+    mode = MODES[m] ? m : "agency";
+    document.querySelectorAll(".modes button").forEach((b) => b.setAttribute("aria-checked", String(b.dataset.mode === mode)));
+    document.querySelectorAll("[data-for]").forEach((el) => { el.hidden = !el.dataset.for.split(" ").includes(mode); });
+    $("printMode").textContent = "Расчёт для " + MODES[mode];
+  }
+
   function save(v) {
-    try { localStorage.setItem(STORE, JSON.stringify({ v, client: $("client").value, city: $("city").value })); } catch (e) {}
+    try { localStorage.setItem(STORE, JSON.stringify({ v, mode, client: $("client").value, city: $("city").value })); } catch (e) {}
   }
 
   function fill(v, client, city) {
@@ -311,16 +344,18 @@
     const q = new URLSearchParams(location.hash.slice(1));
     if (KEYS.some((k) => q.has(k))) {
       const v = {}; KEYS.forEach((k) => v[k] = q.has(k) ? parse(q.get(k)) : DEF[k]);
+      setMode(q.get("mode"));
       return fill(v, q.get("client"), q.get("city"));
     }
     try {
       const s = JSON.parse(localStorage.getItem(STORE) || "null");
-      if (s && s.v) return fill(s.v, s.client, s.city);
+      if (s && s.v) { setMode(s.mode); return fill(s.v, s.client, s.city); }
     } catch (e) {}
     fill(DEF);
   }
 
-  load(); render();
+  setMode("agency"); load(); render();
+  document.querySelectorAll(".modes button").forEach((b) => b.addEventListener("click", () => { setMode(b.dataset.mode); render(); }));
   document.querySelectorAll("#form input, .client input").forEach((el) => el.addEventListener("input", render));
   document.querySelectorAll("#form input").forEach((el) => el.addEventListener("blur", () => { el.value = fmtInput(parse(el.value)); }));
 
@@ -335,6 +370,7 @@
   });
   $("link").addEventListener("click", async () => {
     const v = read(), q = new URLSearchParams();
+    q.set("mode", mode);
     KEYS.forEach((k) => q.set(k, v[k]));
     if ($("client").value) q.set("client", $("client").value);
     if ($("city").value) q.set("city", $("city").value);
