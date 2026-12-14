@@ -181,6 +181,8 @@
           <div class="field" data-for="agency realtor"><label for="comm">Комиссия с продажи</label><div class="num"><input id="comm" inputmode="decimal"><span>%</span></div></div>
           <div class="field" data-for="agency"><label for="broker">Доля агента (брокера) из комиссии <span class="hint">сколько агентство платит агенту</span></label><div class="num"><input id="broker" inputmode="decimal"><span>%</span></div></div>
           <div class="field" data-for="developer"><label for="margin">Маржа с квартиры <span class="hint">0 — не учитывать</span></label><div class="num"><input id="margin" inputmode="decimal"><span>%</span></div></div>
+          <div class="field" data-for="developer"><label for="agentComm">Комиссия агентствам <span class="hint">со слов клиента, 0 — не сравнивать</span></label><div class="num"><input id="agentComm" inputmode="decimal"><span>%</span></div></div>
+          <div class="field" data-for="developer"><label for="plan">План, сделок в месяц <span class="hint">0 — не считать</span></label><div class="num"><input id="plan" inputmode="decimal"><span>шт</span></div></div>
         </fieldset>
       </form>
 
@@ -256,7 +258,7 @@
 <script>
 (() => {
   // Значения по умолчанию — как в таблице «Декомпозиция Недвижимость»
-  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, deal: 80, check: 7000000, comm: 2, broker: 50, margin: 0 };
+  const DEF = { fee: 40000, budget: 120000, cpm: 700, ctr: 0.8, cr: 3, qual: 60, meet: 70, book: 50, deal: 80, check: 7000000, comm: 2, broker: 50, margin: 0, agentComm: 0, plan: 0 };
   const MODES = { developer: "застройщика", agency: "агентства", realtor: "риелтора" };
   let mode = "agency";
   const KEYS = Object.keys(DEF);
@@ -314,10 +316,18 @@
       const withMargin = v.margin > 0;
       kpis = [["Вложения<br>(бюджет + работа)", rub(r.invest)], ["Продажи<br>по сделкам", rub(r.revenue)],
         withMargin ? ["Прибыль<br>за месяц", rub(r.profit), r.profit < 0] : ["Вложения<br>на одну сделку", rub(r.perDeal)],
-        withMargin ? ["ROMI<br>(прибыль / вложения)", romi, r.romi < 0] : ["Доля в цене<br>квартиры", share]];
+        withMargin ? ["ROMI<br>(прибыль / вложения)", romi, r.romi < 0] : ["ДРР<br>(реклама / продажи)", share]];
       cells = cell("Средний чек", out.check, "in") + cell("Сделки", out.deals) + cell("Продажи по сделкам", out.revenue) + cell("Вложения (бюджет + работа)", out.invest) +
-        cell("Вложения на одну сделку", rub(r.perDeal), "key") + cell("Доля в цене квартиры", share, "key") +
+        cell("Вложения на одну сделку", rub(r.perDeal), "key") + cell("ДРР — доля рекламных расходов от продаж", share, "key") +
         (withMargin ? cell("Маржа", pct(v.margin), "in") + cell("Прибыль (маржа − вложения)", out.profit, r.profit < 0 ? "key neg" : "key") : "");
+      if (v.agentComm > 0) {
+        const viaAgency = r.revenue * v.agentComm / 100, saving = viaAgency - r.invest;
+        cells += cell("Комиссия агентствам", pct(v.agentComm), "in") + cell("Те же сделки через агентства", rub(viaAgency)) +
+          cell(saving >= 0 ? "Экономия против агентств" : "Дороже, чем через агентства", rub(Math.abs(saving)), saving >= 0 ? "key" : "key neg");
+      }
+      if (v.plan > 0) {
+        cells += cell("План, сделок в месяц", cnt(v.plan), "in") + cell(`Рекламный бюджет на план при этих конверсиях`, rub(v.plan * r.perOne), "key");
+      }
     } else {
       const agency = mode === "agency";
       const total = r.deals * r.commRub, paidOut = total - r.revenue;
