@@ -423,20 +423,24 @@ function visitSource() {
 }
 
 /* ---------- Яндекс SmartCaptcha, невидимая (15.12.2026) ----------
-   Проверку запускаем, когда человек начал вводить имя или телефон: обычно токен готов к нажатию «Отправить»,
+   Скрипт грузим и проверку запускаем, когда человек начал вводить имя или телефон: обычно токен готов к нажатию «Отправить»,
    и вкладка благодарности открывается как раньше. Задание показывается только подозрительным посетителям.
    Не загрузилась капча — отправляем "unavailable", функция пропустит заявку с пометкой «проверьте вручную». */
 const CAPTCHA_KEY = "ysc1_ESP3yDpPwgCtwY2FdgschiSehl2vFcZRak9fDr6R0abb4f42";
 const captchas = [];
 let captchaFailed = false;
 window.onSmartCaptchaReady = () => captchas.forEach((c) => c.init());
-(() => {
+// Скрипт грузим не при открытии страницы, а при первом фокусе в поле контактов: страница открывается быстрее
+let captchaLoading = false;
+function loadCaptcha() {
+  if (captchaLoading) return;
+  captchaLoading = true;
   const s = document.createElement("script");
   s.src = "https://smartcaptcha.yandexcloud.net/captcha.js?render=onload&onload=onSmartCaptchaReady";
   s.defer = true;
   s.onerror = () => { captchaFailed = true; captchas.forEach((c) => c.settle("unavailable")); };
   document.head.append(s);
-})();
+}
 
 function captchaFor(form) {
   const box = document.createElement("div");
@@ -447,7 +451,7 @@ function captchaFor(form) {
   const status = form.querySelector(".form-status");
   if (status) status.before(note, box);
   else form.append(note, box);
-  const c = { id: null, token: "", at: 0, running: false, waiters: [] };
+  const c = { id: null, token: "", at: 0, running: false, wanted: false, waiters: [] };
   c.settle = (v) => { c.running = false; c.waiters.splice(0).forEach((w) => w(v)); };
   c.init = () => {
     try {
@@ -457,13 +461,14 @@ function captchaFor(form) {
       });
       window.smartCaptcha.subscribe(c.id, "challenge-hidden", () => c.settle(null));
       window.smartCaptcha.subscribe(c.id, "network-error", () => c.settle("unavailable"));
-      if (c.waiters.length) c.start(); // заявку уже отправляют, пока грузился скрипт
+      if (c.wanted || c.waiters.length) c.start(); // человек уже в полях контактов, пока грузился скрипт
     } catch { c.id = null; }
   };
   if (window.smartCaptcha) c.init();
   captchas.push(c);
   const fresh = () => c.token && Date.now() - c.at < 4 * 60 * 1000;
   c.start = () => {
+    if (!window.smartCaptcha) { c.wanted = true; loadCaptcha(); return; }
     if (c.id == null || c.running || fresh()) return;
     c.running = true;
     c.token = "";
@@ -479,8 +484,7 @@ function captchaFor(form) {
     return new Promise((resolve) => {
       c.waiters.push(resolve);
       setTimeout(() => c.settle("unavailable"), 60 * 1000);
-      if (!window.smartCaptcha) return; // скрипт ещё грузится: проверку запустит init
-      c.start();
+      c.start(); // скрипт ещё не загружен — загрузит, проверку запустит init
     });
   };
   // Запускаем на полях контактов, а не на вопросах квиза: задание, если появится, не прервёт квиз
