@@ -92,7 +92,7 @@ function visitSource() {
 }
 
 /* ---------- Яндекс SmartCaptcha, невидимая (15.12.2026) ----------
-   Проверку запускаем, когда человек начал заполнять форму: обычно токен готов к нажатию «Отправить»,
+   Проверку запускаем, когда человек начал вводить имя или телефон: обычно токен готов к нажатию «Отправить»,
    и вкладка благодарности открывается как раньше. Задание показывается только подозрительным посетителям.
    Не загрузилась капча — отправляем "unavailable", функция пропустит заявку с пометкой «проверьте вручную». */
 const CAPTCHA_KEY = "ysc1_ESP3yDpPwgCtwY2FdgschiSehl2vFcZRak9fDr6R0abb4f42";
@@ -121,7 +121,7 @@ function captchaFor(form) {
   c.init = () => {
     try {
       c.id = window.smartCaptcha.render(box, {
-        sitekey: CAPTCHA_KEY, invisible: true, hideShield: true,
+        sitekey: CAPTCHA_KEY, invisible: true, hideShield: true, hl: "ru",
         callback: (t) => { c.token = t; c.at = Date.now(); c.settle(t); },
       });
       window.smartCaptcha.subscribe(c.id, "challenge-hidden", () => c.settle(null));
@@ -152,7 +152,8 @@ function captchaFor(form) {
       c.start();
     });
   };
-  form.addEventListener("focusin", c.start);
+  // Запускаем на полях контактов, а не на вопросах квиза: задание, если появится, не прервёт квиз
+  form.addEventListener("focusin", (e) => { if (e.target.name === "name" || e.target.name === "contact") c.start(); });
   return c;
 }
 
