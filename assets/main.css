@@ -222,8 +222,11 @@ a { color: inherit; }
 .founder { display: grid; grid-template-columns: minmax(220px, 300px) 1fr; gap: clamp(32px, 5vw, 64px); align-items: center; padding: clamp(28px, 5vw, 56px); border: 1px solid var(--line); border-radius: var(--r-card); }
 .founder-photo { aspect-ratio: 4 / 5; overflow: hidden; border-radius: 16px; background: radial-gradient(120% 90% at 30% 20%, #fff 0%, var(--accent-soft) 55%, #c9e8dc 100%); }
 .founder-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.founder-body .kicker { margin-bottom: 12px; }
-.founder-role { color: var(--graphite); margin-top: 8px; }
+.founder-fig { margin: 0; }
+.founder-fig figcaption { display: grid; gap: 2px; margin-top: 14px; }
+.founder-fig figcaption b { font-size: 13px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; }
+.founder-fig figcaption span { color: var(--graphite); font-size: 13px; letter-spacing: .04em; text-transform: uppercase; }
+.founder-body h2 { max-width: 18em; }
 .founder-text { margin-top: 24px; max-width: 38em; }
 .founder-stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 16px 48px; margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--line); }
 .founder-stats b { display: block; font-size: 1.35rem; font-weight: 600; }
@@ -395,7 +398,8 @@ body:has(.modal[open]) { overflow: hidden; }
   .section-head { gap: 16px; }
   .channels, .clients { grid-template-columns: 1fr; }
   .founder { grid-template-columns: 1fr; }
-  .founder-photo { width: 100%; max-width: 420px; aspect-ratio: 1; }
+  .founder-fig { width: 100%; max-width: 420px; }
+  .founder-photo { width: 100%; aspect-ratio: 1; }
   .founder-photo img { object-position: 50% 15%; }
   .flow { max-width: 520px; }
   .mobile-cta {
