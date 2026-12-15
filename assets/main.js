@@ -91,12 +91,78 @@ function visitSource() {
   return { utm: firstVisit.utm || location.search, ym_uid: uid ? uid[1] : "", referrer: firstVisit.referrer };
 }
 
+/* ---------- Яндекс SmartCaptcha, невидимая (15.12.2026) ----------
+   Проверку запускаем, когда человек начал заполнять форму: обычно токен готов к нажатию «Отправить»,
+   и вкладка благодарности открывается как раньше. Задание показывается только подозрительным посетителям.
+   Не загрузилась капча — отправляем "unavailable", функция пропустит заявку с пометкой «проверьте вручную». */
+const CAPTCHA_KEY = "ysc1_ESP3yDpPwgCtwY2FdgschiSehl2vFcZRak9fDr6R0abb4f42";
+const captchas = [];
+let captchaFailed = false;
+window.onSmartCaptchaReady = () => captchas.forEach((c) => c.init());
+(() => {
+  const s = document.createElement("script");
+  s.src = "https://smartcaptcha.yandexcloud.net/captcha.js?render=onload&onload=onSmartCaptchaReady";
+  s.defer = true;
+  s.onerror = () => { captchaFailed = true; captchas.forEach((c) => c.settle("unavailable")); };
+  document.head.append(s);
+})();
+
+function captchaFor(form) {
+  const box = document.createElement("div");
+  box.className = "captcha-box";
+  const note = document.createElement("p");
+  note.className = "captcha-note";
+  note.innerHTML = 'Форма защищена Yandex SmartCaptcha. <a href="https://yandex.ru/legal/smartcaptcha_notice/" target="_blank" rel="noopener">Условия обработки данных</a>';
+  const status = form.querySelector(".form-status");
+  if (status) status.before(note, box);
+  else form.append(note, box);
+  const c = { id: null, token: "", at: 0, running: false, waiters: [] };
+  c.settle = (v) => { c.running = false; c.waiters.splice(0).forEach((w) => w(v)); };
+  c.init = () => {
+    try {
+      c.id = window.smartCaptcha.render(box, {
+        sitekey: CAPTCHA_KEY, invisible: true, hideShield: true,
+        callback: (t) => { c.token = t; c.at = Date.now(); c.settle(t); },
+      });
+      window.smartCaptcha.subscribe(c.id, "challenge-hidden", () => c.settle(null));
+      window.smartCaptcha.subscribe(c.id, "network-error", () => c.settle("unavailable"));
+      if (c.waiters.length) c.start(); // заявку уже отправляют, пока грузился скрипт
+    } catch { c.id = null; }
+  };
+  if (window.smartCaptcha) c.init();
+  captchas.push(c);
+  const fresh = () => c.token && Date.now() - c.at < 4 * 60 * 1000;
+  c.start = () => {
+    if (c.id == null || c.running || fresh()) return;
+    c.running = true;
+    c.token = "";
+    try { window.smartCaptcha.reset(c.id); window.smartCaptcha.execute(c.id); } catch { c.settle("unavailable"); }
+  };
+  // Готовый токен сразу (токен одноразовый) или "" — тогда ждём get()
+  c.take = () => { if (captchaFailed) return "unavailable"; const t = fresh() ? c.token : ""; if (t) c.token = ""; return t; };
+  // null — человек закрыл задание, "unavailable" — капча недоступна
+  c.get = () => {
+    if (captchaFailed || (window.smartCaptcha && c.id == null)) return Promise.resolve("unavailable");
+    const t = c.take();
+    if (t) return Promise.resolve(t);
+    return new Promise((resolve) => {
+      c.waiters.push(resolve);
+      setTimeout(() => c.settle("unavailable"), 60 * 1000);
+      if (!window.smartCaptcha) return; // скрипт ещё грузится: проверку запустит init
+      c.start();
+    });
+  };
+  form.addEventListener("focusin", c.start);
+  return c;
+}
+
 function leadForm(form, getLead, onSent) {
   const required = [...form.querySelectorAll("[required]")];
   const fields = () => required.filter((i) => !i.disabled); // поля скрытого режима попапа выключены
   const status = form.querySelector(".form-status");
   const submitButton = () => [...form.querySelectorAll("[type=submit]")].find((b) => !b.hidden);
   phoneMask(form.elements.contact);
+  const captcha = captchaFor(form);
 
   const mark = (input) => {
     const err = problem(input);
@@ -144,7 +210,16 @@ function leadForm(form, getLead, onSent) {
     };
 
     // Вкладку благодарности открываем сразу, пока идёт нажатие, иначе браузер заблокирует её как всплывающее окно
-    const tab = window.open("", "_blank");
+    // Токен капчи готов — вкладку благодарности открываем сразу (иначе браузер её заблокирует).
+    // Не готов — ждём проверку, а благодарность откроется в этой же вкладке
+    const ready = captcha.take();
+    const tab = ready ? window.open("", "_blank") : null;
+    const token = ready || (await captcha.get());
+    if (token === null) {
+      setStatus("Подтвердите, что вы не робот, и отправьте заявку ещё раз.", "err");
+      return;
+    }
+    payload.captcha = token;
     const thanks = new URL(CONFIG.thanksUrl, location.href).href;
     const done = () => {
       try { localStorage.setItem("lead", JSON.stringify({ name: payload.name, summary: lead.summary })); } catch {}

@@ -542,6 +542,8 @@ a { color: inherit; }
 .check a { color: var(--ink); text-underline-offset: 2px; }
 .field.has-error .check input { outline: 2px solid #c62828; outline-offset: 1px; }
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.captcha-note { margin: 8px 0 0; font-size: 12px; line-height: 1.4; color: var(--graphite); }
+.captcha-note a { color: inherit; }
 .form-note { font-size: 13px; color: var(--graphite); }
 .form-status:empty { display: none; }
 .form-status { padding: 14px 16px; border-radius: 8px; font-size: 15px; }

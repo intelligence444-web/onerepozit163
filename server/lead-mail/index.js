@@ -3,13 +3,15 @@
 // Если заданы MAX_TOKEN и MAX_CHAT_ID, заявка с метками дублируется ботом в группу MAX (тоже Россия).
 // Переменные окружения: SMTP_USER (ящик-отправитель), SMTP_PASS (пароль приложения),
 // MAIL_TO (куда слать заявки, по умолчанию SMTP_USER), ALLOWED_ORIGINS (адреса сайта через запятую),
-// MAX_TOKEN (токен бота MAX), MAX_CHAT_ID (id группы, отрицательное число; если не задан, ищем в событиях бота).
+// MAX_TOKEN (токен бота MAX), MAX_CHAT_ID (id группы, отрицательное число; если не задан, ищем в событиях бота),
+// SMARTCAPTCHA_SERVER_KEY (ключ сервера Yandex SmartCaptcha; если не задан, капча не проверяется).
 const nodemailer = require("nodemailer");
 
 const LABELS = {
   name: "Имя", contact: "Телефон или Telegram", request: "Что нужно", source: "Откуда заявка",
   plan: "Тариф", project: "Проект", extras: "Дополнительно", urgent: "Срочно", estimate: "Расчёт",
   page: "Страница", utm: "Метки UTM", ym_uid: "_ym_uid", referrer: "Пришёл с", ip: "IP",
+  fill: "Время на сайте до заявки, с", captcha_note: "Капча",
   consent: "Согласие на обработку данных",
 };
 // Порядок блоков в сообщении MAX: контакты, ответы, источник
@@ -77,7 +79,9 @@ function maxText(lead) {
   if (answers.length) parts.push(["<b>Ответы</b>", ...answers.map(([k, v]) => line(k, v))].join("\n"));
   const utm = utmRows(lead.utm);
   const source = [
+    lead.captcha_note && `⚠ Капча: ${esc(lead.captcha_note)}`,
     lead.ip && `IP: ${esc(lead.ip)}`,
+    lead.fill != null && `Время на сайте до заявки: ${esc(String(lead.fill).slice(0, 10))} с`,
     ...utm.map(([k, v]) => `${esc(k)}: ${esc(v)}`),
     lead.ym_uid && `_ym_uid: ${esc(String(lead.ym_uid).slice(0, 40))}`,
     lead.referrer && `Пришёл с: ${esc(String(lead.referrer).replace(/^https?:\/\//, "").slice(0, 300))}`,
@@ -144,6 +148,26 @@ function spamReason(lead, ip, now = Date.now()) {
   return null;
 }
 
+// Yandex SmartCaptcha: "ok" — человек, "fail" — бот или поддельный токен,
+// "unavailable" — у посетителя не загрузилась капча или сервис проверки не ответил (заявку пропускаем с пометкой)
+let captchaFetch = (...a) => fetch(...a);
+async function checkCaptcha(token, ip) {
+  if (!process.env.SMARTCAPTCHA_SERVER_KEY) return "ok";
+  if (!token) return "fail";
+  if (token === "unavailable") return "unavailable";
+  try {
+    const res = await captchaFetch("https://smartcaptcha.yandexcloud.net/validate", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ secret: process.env.SMARTCAPTCHA_SERVER_KEY, token: String(token).slice(0, 2000), ip: ip || "" }).toString(),
+    });
+    const data = await res.json();
+    return data.status === "ok" ? "ok" : "fail";
+  } catch {
+    return "unavailable";
+  }
+}
+
 // Транспорт можно подменить в тестах
 let transport = null;
 const getTransport = () => transport || (transport = nodemailer.createTransport({
@@ -181,6 +205,12 @@ module.exports.handler = async (event) => {
     console.warn("spam", spam, lead.ip);
     return reply(200, { ok: true, mail: `пропущено: ${spam}`, max: `пропущено: ${spam}` }, origin);
   }
+  const captcha = await checkCaptcha(lead.captcha, lead.ip);
+  if (captcha === "fail") {
+    console.warn("spam", "капча", lead.ip);
+    return reply(200, { ok: true, mail: "пропущено: капча", max: "пропущено: капча" }, origin);
+  }
+  if (captcha === "unavailable") lead.captcha_note = "не загрузилась у посетителя или не ответил сервис, проверьте заявку вручную";
   const table = rows(lead);
   const about = lead.request || lead.estimate || lead.project || "заявка";
   const mail = getTransport().sendMail({
@@ -208,3 +238,4 @@ module.exports._setTransport = (t) => { transport = t; };
 module.exports._setFetch = (f) => { maxFetch = f; };
 module.exports._maxText = maxText;
 module.exports._spamReason = spamReason;
+module.exports._setCaptchaFetch = (f) => { captchaFetch = f; };

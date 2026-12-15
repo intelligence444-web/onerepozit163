@@ -60,6 +60,34 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
     assert.match(JSON.parse(r.body).mail, /пропущено/);
     assert.strictEqual(sent.length, before, "письмо боту не уходит");
   }
+
+  // SmartCaptcha
+  {
+    fn._setTransport({ sendMail: async (m) => { sent.push(m); return {}; } });
+    process.env.SMARTCAPTCHA_SERVER_KEY = "srv";
+    let asked = null;
+    fn._setCaptchaFetch(async (url, opts) => { asked = String(opts.body); return { json: async () => ({ status: asked.includes("token=good") ? "ok" : "failed" }) }; });
+    const base = { ...lead, fill: 30 };
+    let n = sent.length;
+    let r = await call({ ...base, captcha: "good" });
+    assert.strictEqual(JSON.parse(r.body).mail, "ok", "капча пройдена");
+    assert.ok(asked.includes("secret=srv"), "ключ сервера уходит в проверку");
+    assert.ok(sent.length === n + 1 && sent[n].text.includes("Время на сайте до заявки, с: 30"), "время на сайте в письме");
+    n = sent.length;
+    r = await call({ ...base, captcha: "bad" });
+    assert.match(JSON.parse(r.body).mail, /пропущено: капча/, "чужой токен");
+    r = await call(base);
+    assert.match(JSON.parse(r.body).mail, /пропущено: капча/, "без токена");
+    assert.strictEqual(sent.length, n, "ботам писем нет");
+    r = await call({ ...base, captcha: "unavailable" });
+    assert.strictEqual(JSON.parse(r.body).mail, "ok", "капча не загрузилась — заявку не теряем");
+    assert.ok(sent[sent.length - 1].text.includes("Капча: не загрузилась"), "с пометкой");
+    fn._setCaptchaFetch(async () => { throw new Error("net"); });
+    r = await call({ ...base, captcha: "good" });
+    assert.strictEqual(JSON.parse(r.body).mail, "ok", "сервис проверки не ответил — пропускаем с пометкой");
+    assert.ok(fn._maxText({ ...base, ip: "1.1.1.1", captcha_note: "x" }).includes("Время на сайте до заявки: 30 с"));
+    delete process.env.SMARTCAPTCHA_SERVER_KEY;
+  }
   fn._setTransport({ sendMail: async () => { throw new Error("auth"); } });
   r = await call(lead);
   assert.strictEqual(r.statusCode, 502, "почта не приняла письмо");
