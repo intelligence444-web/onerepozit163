@@ -72,7 +72,8 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
     assert.strictEqual(B(lead).note, "", "живой посетитель без пометки");
     assert.match(B(lead).behavior, /клавиш 30, вставок 0, движений мыши 200/);
     assert.match(B({ ...lead, beh: { k: 0, p: 1, m: 0, t: 12, s: 3 } }).note, /^$/, "телефон: касания и вставка");
-    assert.match(B({ ...lead, beh: { k: 0, p: 0, m: 0, t: 0, s: 0 } }).note, /ни движения.*не набирали/);
+    assert.match(B({ ...lead, beh: { k: 0, p: 0, m: 0, t: 0, s: 0 } }).note, /^ни движения мыши, ни касаний, ни прокрутки$/);
+    assert.strictEqual(B({ ...lead, beh: { k: 0, p: 0, m: 111, t: 0, s: 0 } }).note, "", "автозаполнение с мышью — без пометки");
     assert.match(B({ ...lead, beh: { ...lead.beh, wd: true } }).note, /программа/);
     assert.match(B({ ...lead, beh: undefined }).note, /нет данных/);
     fn._setTransport({ sendMail: async (m) => { sent.push(m); return {}; } });

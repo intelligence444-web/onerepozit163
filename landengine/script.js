@@ -460,16 +460,21 @@ function captchaFor(form) {
   const status = form.querySelector(".form-status");
   if (status) status.before(note, box);
   else form.append(note, box);
-  const c = { id: null, token: "", at: 0, running: false, wanted: false, waiters: [] };
+  const c = { id: null, token: "", at: 0, running: false, wanted: false, hid: false, waiters: [] };
+  const dlg = form.closest("dialog");
+  const restore = () => { if (c.hid) { c.hid = false; if (dlg && !dlg.open) dlg.showModal(); } };
   c.settle = (v) => { c.running = false; c.waiters.splice(0).forEach((w) => w(v)); };
   c.init = () => {
     try {
       c.id = window.smartCaptcha.render(box, {
         sitekey: CAPTCHA_KEY, invisible: true, hideShield: true, hl: "ru",
-        callback: (t) => { c.token = t; c.at = Date.now(); c.settle(t); },
+        callback: (t) => { restore(); c.token = t; c.at = Date.now(); c.settle(t); },
       });
-      window.smartCaptcha.subscribe(c.id, "challenge-hidden", () => c.settle(null));
-      window.smartCaptcha.subscribe(c.id, "network-error", () => c.settle("unavailable"));
+      // Задание капчи открывается под всплывающей формой (окно <dialog> всегда поверх страницы):
+      // пока задание на экране, прячем форму, потом возвращаем с введёнными данными (19.12.2026)
+      window.smartCaptcha.subscribe(c.id, "challenge-visible", () => { c.challenged = true; if (dlg && dlg.open) { dlg.close(); c.hid = true; } });
+      window.smartCaptcha.subscribe(c.id, "challenge-hidden", () => { restore(); c.settle(null); });
+      window.smartCaptcha.subscribe(c.id, "network-error", () => { restore(); c.settle("unavailable"); });
       if (c.wanted || c.waiters.length) c.start(); // человек уже в полях контактов, пока грузился скрипт
     } catch { c.id = null; }
   };
@@ -481,6 +486,7 @@ function captchaFor(form) {
     if (c.id == null || c.running || fresh()) return;
     c.running = true;
     c.token = "";
+    c.challenged = false;
     try { window.smartCaptcha.reset(c.id); window.smartCaptcha.execute(c.id); } catch { c.settle("unavailable"); }
   };
   // Готовый токен сразу (токен одноразовый) или "" — тогда ждём get()
@@ -492,7 +498,8 @@ function captchaFor(form) {
     if (t) return Promise.resolve(t);
     return new Promise((resolve) => {
       c.waiters.push(resolve);
-      setTimeout(() => c.settle("unavailable"), 60 * 1000);
+      // Задание показали, но за минуту не решили — просим подтвердить ещё раз, а не пропускаем как «капча недоступна»
+      setTimeout(() => { restore(); c.settle(c.challenged ? null : "unavailable"); }, 60 * 1000);
       c.start(); // скрипт ещё не загружен — загрузит, проверку запустит init
     });
   };
