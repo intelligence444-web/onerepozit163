@@ -339,7 +339,7 @@ leadForm(modalForm, () => {
     fields: {
       request: need,
       project: mode === "calc" ? [`город: ${city}`, role && `кто вы: ${role}`].filter(Boolean).join("; ") : "",
-      source: `Попап «${modal.dataset.source}»`,
+      source: `Попап «${modal.dataset.source}»${modal.dataset.place ? ` · ${modal.dataset.place}` : ""}`,
     },
   };
 }, () => modal.close());
@@ -353,12 +353,24 @@ function setMode(mode) {
   modalTitle.textContent = MODES[mode].title;
 }
 
+// Где стоит кнопка, открывшая попап (19.12.2026): номер по порядку на странице и блок — уходит в заявку, видно, какие кнопки работают
+function placeOf(el) {
+  const n = [...document.querySelectorAll("[data-modal]")].indexOf(el) + 1;
+  const sec = el.closest("section");
+  const h = sec && sec.querySelector("h2");
+  const where = el.closest("header") ? "шапка"
+    : el.closest(".mobile-cta") ? "нижняя панель на телефоне"
+    : sec && sec.classList.contains("hero") ? "первый экран"
+    : h ? `блок «${h.textContent.replace(/\s+/g, " ").trim().slice(0, 50)}»` : "";
+  return [n > 0 && `кнопка №${n}`, where].filter(Boolean).join(", ");
+}
 document.querySelectorAll("[data-modal]").forEach((link) => {
   link.addEventListener("click", (e) => {
     if (!modal.showModal) return; // старый браузер: ссылка просто ведёт к форме аудита
     e.preventDefault();
     setMode(link.dataset.mode || "audit");
     modal.dataset.source = (link.querySelector(".lbl-full") || link).textContent.replace(/\s+/g, " ").trim(); // какая кнопка открыла попап — уходит в заявку
+    modal.dataset.place = placeOf(link);
     modalForm.querySelector(".form-status").textContent = "";
     modal.showModal();
   });

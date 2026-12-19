@@ -615,14 +615,26 @@ function generalLead() {
   const need = modalForm.elements.need.value;
   return {
     summary: need ? need.toLowerCase() : "обсудить проект",
-    fields: { request: need || "Пока не знаю", source: `Попап «${modal.dataset.source || "Обсудить проект"}»` },
+    fields: { request: need || "Пока не знаю", source: `Попап «${modal.dataset.source || "Обсудить проект"}»${modal.dataset.place ? ` · ${modal.dataset.place}` : ""}` },
   };
 }
 leadForm(modalForm, () => (modal.dataset.mode === "plan" ? calcLead() : generalLead()), () => modal.close());
 
+// Где стоит кнопка, открывшая попап (19.12.2026): номер по порядку на странице и блок — уходит в заявку, видно, какие кнопки работают
+function placeOf(el) {
+  const n = [...document.querySelectorAll("[data-modal]")].indexOf(el) + 1;
+  const sec = el.closest("section");
+  const h = sec && sec.querySelector("h2");
+  const where = el.closest("header") ? "шапка"
+    : el.closest(".mobile-cta") ? "нижняя панель на телефоне"
+    : sec && sec.classList.contains("hero") ? "первый экран"
+    : h ? `блок «${h.textContent.replace(/\s+/g, " ").trim().slice(0, 50)}»` : "";
+  return [n > 0 && `кнопка №${n}`, where].filter(Boolean).join(", ");
+}
 function openModal(mode, link) {
   modal.dataset.mode = mode;
   modal.dataset.source = link.textContent.replace(/\s+/g, " ").trim(); // какая кнопка открыла попап — уходит в заявку
+  modal.dataset.place = placeOf(link);
   modal.querySelectorAll("[data-mode]").forEach((el) => { el.hidden = el.dataset.mode !== mode; });
   if (mode === "plan") {
     const c = readCalc();
