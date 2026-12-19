@@ -14,7 +14,7 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
   fn.handler({ httpMethod: method, headers: { Origin: origin }, body: typeof body === "string" ? body : JSON.stringify(body) });
 
 (async () => {
-  const lead = { name: "Иван <script>", contact: "+7 (900) 123-45-67", request: "Лендинг и реклама", source: "Попап «Обсудить сайт и рекламу»", extras: ["Квиз", "Аналитика"], urgent: true, page: "https://site.ru/", utm: "", consent: "2026-10-28T10:00:00Z", hacker: "x", fill: 25 };
+  const lead = { name: "Иван <script>", contact: "+7 (900) 123-45-67", request: "Лендинг и реклама", source: "Попап «Обсудить сайт и рекламу»", extras: ["Квиз", "Аналитика"], urgent: true, page: "https://site.ru/", utm: "", consent: "2026-10-28T10:00:00Z", hacker: "x", fill: 25, beh: { k: 30, p: 0, m: 200, t: 0, s: 5, wd: false } };
 
   let r = await call(lead);
   assert.strictEqual(r.statusCode, 200);
@@ -59,6 +59,30 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
     assert.strictEqual(r.statusCode, 200, "боту отвечаем «принято»");
     assert.match(JSON.parse(r.body).mail, /пропущено/);
     assert.strictEqual(sent.length, before, "письмо боту не уходит");
+  }
+
+  // Чёрный список IP и пометка «похоже на бота»
+  {
+    const S = fn._spamReason, ok = { contact: "+7 (920) 273-43-77", fill: 30 };
+    assert.match(S(ok, "195.133.60.139"), /чёрном списке/, "IP из кода");
+    process.env.BLOCKED_IPS = "5.5.5.5, 6.6.6.6";
+    assert.match(S(ok, "6.6.6.6"), /чёрном списке/, "IP из переменной");
+    delete process.env.BLOCKED_IPS;
+    const B = fn._botSigns;
+    assert.strictEqual(B(lead).note, "", "живой посетитель без пометки");
+    assert.match(B(lead).behavior, /клавиш 30, вставок 0, движений мыши 200/);
+    assert.match(B({ ...lead, beh: { k: 0, p: 1, m: 0, t: 12, s: 3 } }).note, /^$/, "телефон: касания и вставка");
+    assert.match(B({ ...lead, beh: { k: 0, p: 0, m: 0, t: 0, s: 0 } }).note, /ни движения.*не набирали/);
+    assert.match(B({ ...lead, beh: { ...lead.beh, wd: true } }).note, /программа/);
+    assert.match(B({ ...lead, beh: undefined }).note, /нет данных/);
+    fn._setTransport({ sendMail: async (m) => { sent.push(m); return {}; } });
+    const n = sent.length;
+    await call({ ...lead, beh: { k: 0, p: 0, m: 0, t: 0, s: 0, wd: true } });
+    const m = sent[n];
+    assert.match(m.subject, /^⚠ Проверить: Заявка с сайта/, "пометка в теме");
+    assert.ok(m.text.startsWith("⚠ Похоже на бота: браузером управляет программа"), "пометка первой строкой");
+    assert.ok(m.text.includes("Поведение на сайте: клавиш 0"), "счётчики в письме");
+    assert.ok(!m.text.includes("[object"), "сырые счётчики не попадают в письмо");
   }
 
   // SmartCaptcha

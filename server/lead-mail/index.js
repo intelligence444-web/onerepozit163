@@ -4,14 +4,15 @@
 // Переменные окружения: SMTP_USER (ящик-отправитель), SMTP_PASS (пароль приложения),
 // MAIL_TO (куда слать заявки, по умолчанию SMTP_USER), ALLOWED_ORIGINS (адреса сайта через запятую),
 // MAX_TOKEN (токен бота MAX), MAX_CHAT_ID (id группы, отрицательное число; если не задан, ищем в событиях бота),
-// SMARTCAPTCHA_SERVER_KEY (ключ сервера Yandex SmartCaptcha; если не задан, капча не проверяется).
+// SMARTCAPTCHA_SERVER_KEY (ключ сервера Yandex SmartCaptcha; если не задан, капча не проверяется),
+// BLOCKED_IPS (IP через запятую, заявки с них молча отсеиваются; добавляются к списку BLOCKED в коде).
 const nodemailer = require("nodemailer");
 
 const LABELS = {
   name: "Имя", contact: "Телефон или Telegram", request: "Что нужно", source: "Откуда заявка",
   plan: "Тариф", project: "Проект", extras: "Дополнительно", urgent: "Срочно", estimate: "Расчёт",
   page: "Страница", utm: "Метки UTM", ym_uid: "_ym_uid", referrer: "Пришёл с", ip: "IP",
-  fill: "Время на сайте до заявки, с", captcha_note: "Капча",
+  bot_note: "⚠ Похоже на бота", fill: "Время на сайте до заявки, с", behavior: "Поведение на сайте", captcha_note: "Капча",
   consent: "Согласие на обработку данных",
 };
 // Порядок блоков в сообщении MAX: контакты, ответы, источник
@@ -69,6 +70,7 @@ function utmRows(query) {
 function maxText(lead) {
   const line = (k, v) => `${esc(k)}: <b>${esc(v)}</b>`;
   const parts = [`<b>Заявка с сайта: ${esc(String(lead.source || "форма").slice(0, 120))}</b>`];
+  if (lead.bot_note) parts.push(`⚠ <b>Похоже на бота</b>: ${esc(lead.bot_note)}. Проверьте перед звонком.`);
   parts.push(["<b>Контактные данные</b>", line("Имя", lead.name), line("Телефон", lead.contact)].join("\n"));
   const answers = rows(Object.fromEntries(ANSWERS.filter((k) => k in lead).map((k) => [k, lead[k]])))
     // Ответы квиза приходят одной строкой «город: Орёл; кто вы: Застройщик» — раскладываем по строкам
@@ -82,6 +84,7 @@ function maxText(lead) {
     lead.captcha_note && `⚠ Капча: ${esc(lead.captcha_note)}`,
     lead.ip && `IP: ${esc(lead.ip)}`,
     lead.fill != null && `Время на сайте до заявки: ${esc(String(lead.fill).slice(0, 10))} с`,
+    lead.behavior && `Поведение: ${esc(lead.behavior)}`,
     ...utm.map(([k, v]) => `${esc(k)}: ${esc(v)}`),
     lead.ym_uid && `_ym_uid: ${esc(String(lead.ym_uid).slice(0, 40))}`,
     lead.referrer && `Пришёл с: ${esc(String(lead.referrer).replace(/^https?:\/\//, "").slice(0, 300))}`,
@@ -126,9 +129,13 @@ async function sendMax(lead) {
 // Нет отметки — заявку прислали в обход сайта; меньше 3 секунд — форму заполнил бот.
 // Номер: российский, 11 цифр, код 3xx, 4xx, 8xx или 9xx, не одна цифра подряд. С одного IP — не больше 3 заявок за 10 минут.
 const MIN_FILL = 3;
+// IP, с которых уже приходили левые заявки: 195.133.60.139 — «Анна» 14.12 и «Татьяна» 18.12.2026
+const BLOCKED = ["195.133.60.139"];
+const blocked = () => BLOCKED.concat((process.env.BLOCKED_IPS || "").split(",").map((s) => s.trim()).filter(Boolean));
 const recent = new Map(); // IP → времена заявок; живёт, пока работает экземпляр функции
 function spamReason(lead, ip, now = Date.now()) {
   if (lead.website) return "скрытое поле";
+  if (ip && blocked().includes(ip)) return "IP в чёрном списке";
   const fill = Number(lead.fill);
   if (lead.fill == null || !Number.isFinite(fill)) return "без отметки времени";
   if (fill < MIN_FILL) return `заполнили за ${fill} с`;
@@ -146,6 +153,21 @@ function spamReason(lead, ip, now = Date.now()) {
     if (list.length > 3) return "больше 3 заявок с одного IP за 10 минут";
   }
   return null;
+}
+
+// Признаки бота по поведению (19.12.2026). Сайт присылает beh — счётчики: k — нажатий клавиш в полях,
+// p — вставок, m — движений мыши, t — касаний, s — прокруток, wd — браузером управляет программа.
+// Заявку не отсеиваем (живой человек может попасть под признак), а помечаем: решение — за тем, кто звонит.
+const num = (v) => Math.max(0, Math.min(99999, Math.floor(Number(v)) || 0));
+function botSigns(lead) {
+  const b = lead.beh;
+  if (!b || typeof b !== "object") return { note: "нет данных о поведении: заявку отправили в обход сайта или со старой версии страницы", behavior: "" };
+  const [k, p, m, t, s] = ["k", "p", "m", "t", "s"].map((x) => num(b[x]));
+  const signs = [];
+  if (b.wd === true) signs.push("браузером управляет программа");
+  if (m + t + s === 0) signs.push("ни движения мыши, ни касаний, ни прокрутки");
+  if (k + p === 0) signs.push("имя и телефон не набирали и не вставляли (автозаполнение или программа)");
+  return { note: signs.join("; "), behavior: `клавиш ${k}, вставок ${p}, движений мыши ${m}, касаний ${t}, прокруток ${s}` };
 }
 
 // Yandex SmartCaptcha: "ok" — человек, "fail" — бот или поддельный токен,
@@ -211,12 +233,16 @@ module.exports.handler = async (event) => {
     return reply(200, { ok: true, mail: "пропущено: капча", max: "пропущено: капча" }, origin);
   }
   if (captcha === "unavailable") lead.captcha_note = "не загрузилась у посетителя или не ответил сервис, проверьте заявку вручную";
+  const bot = botSigns(lead);
+  delete lead.beh;
+  if (bot.behavior) lead.behavior = bot.behavior;
+  if (bot.note) lead = { bot_note: bot.note, ...lead }; // пометка первой строкой письма
   const table = rows(lead);
   const about = lead.request || lead.estimate || lead.project || "заявка";
   const mail = getTransport().sendMail({
     from: `Заявки с сайта <${process.env.SMTP_USER}>`,
     to: process.env.MAIL_TO || process.env.SMTP_USER,
-    subject: `Заявка с сайта: ${name.slice(0, 60)}, ${String(about).slice(0, 80)}`,
+    subject: `${bot.note ? "⚠ Проверить: " : ""}Заявка с сайта: ${name.slice(0, 60)}, ${String(about).slice(0, 80)}`,
     text: table.map(([k, v]) => `${k}: ${v}`).join("\n"),
     html: `<table cellpadding="8" style="border-collapse:collapse;font:15px Arial,sans-serif">${table
       .map(([k, v]) => `<tr><td style="border:1px solid #ddd;color:#666">${esc(k)}</td><td style="border:1px solid #ddd"><b>${esc(v)}</b></td></tr>`)
@@ -238,4 +264,5 @@ module.exports._setTransport = (t) => { transport = t; };
 module.exports._setFetch = (f) => { maxFetch = f; };
 module.exports._maxText = maxText;
 module.exports._spamReason = spamReason;
+module.exports._botSigns = botSigns;
 module.exports._setCaptchaFetch = (f) => { captchaFetch = f; };

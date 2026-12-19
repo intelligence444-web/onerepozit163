@@ -85,6 +85,15 @@ const firstVisit = (() => {
 
 // Время открытия страницы: от него считаем, сколько секунд человек провёл на сайте до заявки
 const PAGE_START = Date.now();
+// Признаки живого человека (19.12.2026): функция ставит пометку «похоже на бота», если их нет. Только счётчики, без содержимого
+const BEH = { k: 0, p: 0, m: 0, t: 0, s: 0 };
+const isField = (e) => e.target && /^(INPUT|TEXTAREA)$/.test(e.target.tagName);
+document.addEventListener("keydown", (e) => { if (isField(e)) BEH.k++; }, true);
+document.addEventListener("paste", (e) => { if (isField(e)) BEH.p++; }, true);
+document.addEventListener("mousemove", () => { BEH.m++; }, { passive: true });
+document.addEventListener("touchstart", () => { BEH.t++; }, { passive: true });
+window.addEventListener("scroll", () => { BEH.s++; }, { passive: true });
+const behavior = () => ({ ...BEH, wd: navigator.webdriver === true });
 
 function visitSource() {
   const uid = document.cookie.match(/(?:^|;\s*)_ym_uid=([^;]+)/);
@@ -211,6 +220,7 @@ function leadForm(form, getLead, onSent) {
       page: location.href,
       ...visitSource(),
       consent: new Date().toISOString(), // когда человек отметил согласие на обработку данных
+      beh: behavior(),
       fill: Math.round((Date.now() - PAGE_START) / 1000), // секунд на странице до отправки: функция отсеивает быстрее 3 с и без отметки (боты)
     };
 
