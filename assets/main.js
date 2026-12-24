@@ -481,7 +481,7 @@ if (shotModal && shotModal.showModal) {
     if (!target) return;
     if (target.hidden) showAll();
     target.classList.add("is-in");
-    requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+    requestAnimationFrame(() => target.scrollIntoView({ block: "start", behavior: "instant" }));
   };
   openHash();
   addEventListener("hashchange", openHash);
