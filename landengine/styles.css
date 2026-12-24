@@ -952,12 +952,12 @@ body:has(.modal[open]) { overflow: hidden; }
 @media (max-width: 900px) { .art-below { display: none; } }
 @media (max-width: 640px) { .art-3d { height: 96px; } }
 
-/* Логотип в две строки, как на главной (24.12.2026): вторая строка золотыми заглавными, ширина строк совпадает */
+/* Логотип «Рекламный движок / лендинги и сайты» в две строки, как на главной (24.12.2026): вторая строка золотыми заглавными, ширина строк совпадает */
 .wm-le { display: inline-flex; flex-direction: column; line-height: 1.05; }
-.wm-le b { font-size: 17px; font-weight: 700; letter-spacing: .06em; margin-right: -.06em; color: var(--ink); }
-.wm-le small { margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: .068em; margin-right: -.068em; text-transform: uppercase; white-space: nowrap; color: var(--gold-ink); }
+.wm-le b { font-size: 17px; font-weight: 700; letter-spacing: 0; color: var(--ink); }
+.wm-le small { margin-top: 3px; font-size: 12px; font-weight: 600; letter-spacing: .198em; margin-right: -.198em; text-transform: uppercase; white-space: nowrap; color: var(--gold-ink); }
 .site-header .wordmark .wm-le { letter-spacing: 0; }
-@media (max-width: 480px) { .wm-le b { font-size: 15px; } .wm-le small { font-size: 9.7px; } }
+@media (max-width: 480px) { .wm-le b { font-size: 15px; } .wm-le small { font-size: 10.59px; } }
 .logo-mark { display: block; flex: none; width: 34px; height: auto; overflow: visible; will-change: transform; }
 @media (max-width: 480px) { .logo-mark { width: 30px; } }
 
