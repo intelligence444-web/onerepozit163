@@ -466,11 +466,25 @@ if (shotModal && shotModal.showModal) {
   extra.forEach((c) => { c.hidden = true; });
   btn.textContent = `Показать ещё ${extra.length} ${extra.length === 1 ? "кейс" : extra.length < 5 ? "кейса" : "кейсов"}`;
   btn.hidden = false;
-  btn.addEventListener("click", () => {
+  const showAll = () => {
     extra.forEach((c) => { c.hidden = false; c.classList.add("is-in"); });
     btn.remove();
+  };
+  btn.addEventListener("click", () => {
+    showAll();
     extra[0].scrollIntoView({ behavior: "smooth", block: "start" });
   });
+  // Ссылка из рекламы на скрытый кейс (#case-moskva и т. п.): раскрыть все и показать его
+  const openHash = () => {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const target = id && cases.find((c) => c.id === id);
+    if (!target) return;
+    if (target.hidden) showAll();
+    target.classList.add("is-in");
+    requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
+  };
+  openHash();
+  addEventListener("hashchange", openHash);
 })();
 
 // Значок в шапке: при прокрутке три треугольника по кругу меняются местами

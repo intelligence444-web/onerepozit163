@@ -539,6 +539,7 @@ body:has(.modal[open]) { overflow: hidden; }
 
 /* Кейсы (13.12.2026) */
 .case { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 48px); align-items: start; padding: clamp(22px, 3vw, 36px); border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper); }
+.case { scroll-margin-top: 16px; } /* поверх scroll-padding-top у html: переход по #case-… не прячет карточку под шапкой */
 .case-meta { color: var(--gold-ink); font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .case h3 { margin-top: 8px; font-size: clamp(1.35rem, 2.2vw, 1.75rem); line-height: 1.2; }
 .case-task { margin-top: 12px; color: var(--graphite); font-size: 15.5px; }
