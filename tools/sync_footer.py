@@ -10,7 +10,7 @@ import re
 ROOT = Path(__file__).resolve().parent.parent
 BLANK = ' target="_blank" rel="noopener"'
 AD = '<span class="wm-ru"><b>Рекламный движок</b> <small>в&nbsp;недвижимости</small></span>'
-LAND = "<b>LAND</b> ENGINE"
+LAND = '<span class="wm-le"><b>LAND ENGINE</b> <small>лендинги и&nbsp;сайты</small></span>'
 
 # страница: (путь до корня сайта, знак в подвале, раздел сайта)
 PAGES = {

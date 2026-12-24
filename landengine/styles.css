@@ -13,6 +13,9 @@
   --line: #dde1e7;
   --accent: #0e7c5a;
   --accent-soft: #e2f3ec;
+  --gold: #b8862f;
+  --gold-ink: #8f6416;
+  --gold-soft: #f6eedd;
   --control-line: #8a929e;
 
   --font: "Onest", "Onest Fallback", system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -948,3 +951,25 @@ body:has(.modal[open]) { overflow: hidden; }
 .art-below { height: 140px; margin: 28px 0 0 -6px; }
 @media (max-width: 900px) { .art-below { display: none; } }
 @media (max-width: 640px) { .art-3d { height: 96px; } }
+
+/* Логотип в две строки, как на главной (24.12.2026): вторая строка золотыми заглавными, ширина строк совпадает */
+.wm-le { display: inline-flex; flex-direction: column; line-height: 1.05; }
+.wm-le b { font-size: 17px; font-weight: 700; letter-spacing: .06em; margin-right: -.06em; color: var(--ink); }
+.wm-le small { margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: .068em; margin-right: -.068em; text-transform: uppercase; white-space: nowrap; color: var(--gold-ink); }
+.site-header .wordmark .wm-le { letter-spacing: 0; }
+@media (max-width: 480px) { .wm-le b { font-size: 15px; } .wm-le small { font-size: 9.7px; } }
+.logo-mark { display: block; flex: none; width: 34px; height: auto; overflow: visible; will-change: transform; }
+@media (max-width: 480px) { .logo-mark { width: 30px; } }
+
+/* Третий цвет — золото, в тех же ролях, что на главной (24.12.2026): цифры, подписи, подарки, номера шагов. Кнопки и выбор остаются изумрудными */
+.hero-facts strong, .founder-stats b { color: var(--gold-ink); }
+.fact-icon { background: var(--gold-soft); color: var(--gold-ink); }
+.hero-gift { background: #fff; box-shadow: inset 0 0 0 1.5px var(--gold), 0 10px 28px -14px rgba(143, 100, 22, .45); }
+.hero-gift strong { color: var(--gold-ink); }
+.bonus { background: var(--gold-soft); color: var(--gold-ink); }
+.founder-kicker { color: var(--gold-ink); }
+.steps li::before { border-color: var(--gold); color: var(--gold-ink); }
+.steps li.is-done::before { background: var(--gold-ink); border-color: var(--gold-ink); color: #fff; }
+.steps li.is-done::after { border-top-color: var(--gold); }
+.thanks-steps li::before { border-color: var(--gold); color: var(--gold-ink); }
+.plan-badge-soft { background: var(--gold-soft); color: var(--gold-ink); box-shadow: inset 0 0 0 1px var(--gold); }

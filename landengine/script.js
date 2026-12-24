@@ -742,3 +742,25 @@ if (workModal) {
     if (e.target === workModal || e.target.closest("[data-close]")) workModal.close();
   });
 }
+
+// Значок в шапке: при прокрутке три треугольника по кругу меняются местами
+(() => {
+  const tris = [...document.querySelectorAll(".logo-mark .tri")];
+  if (!tris.length || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const R = 10;            // радиус круга в единицах значка
+  const STEP = 600;        // столько пикселей прокрутки — один переход на соседнее место (120°)
+  const base = tris.map((t) => +t.dataset.a * Math.PI / 180);
+  let ticking = false;
+  const draw = () => {
+    ticking = false;
+    const phi = (scrollY / STEP) * (2 * Math.PI / 3);
+    tris.forEach((t, i) => {
+      const a = base[i];
+      const dx = R * (Math.cos(a + phi) - Math.cos(a));
+      const dy = R * (Math.sin(a + phi) - Math.sin(a));
+      t.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`);
+    });
+  };
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(draw); } }, { passive: true });
+  draw();
+})();
