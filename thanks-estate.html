@@ -171,5 +171,30 @@
     }
   } catch {}
 </script>
+<script>
+// Клики по кнопкам связи → отдельные цели Метрики (click_telegram, click_max, click_max_bot).
+  // Один обработчик на document: новые кнопки тоже считаются. Переходу не мешает: без preventDefault, ошибки Метрики глушим.
+  (() => {
+    const goalOf = (a) => {
+      let u;
+      try { u = new URL(a.href, location.href); } catch { return ""; }
+      const host = u.hostname.replace(/^www\./, "");
+      const path = u.pathname.toLowerCase();
+      if (host === "t.me" && path.replace(/\/$/, "") === "/a_pochivalov") return "click_telegram";
+      if (host === "max.ru" && path.startsWith("/u/f9lhod")) return "click_max";
+      if (host === "max.ru" && path.replace(/\/$/, "") === "/id633067457803_bot") return "click_max_bot";
+      return "";
+    };
+    const track = (e) => {
+      if (e.type === "auxclick" && e.button !== 1) return; // средняя кнопка — «открыть в новой вкладке»
+      const a = e.target.closest && e.target.closest("a[href]");
+      const goal = a && goalOf(a);
+      if (!goal) return;
+      try { if (typeof window.ym === "function") window.ym(99790839, "reachGoal", goal); } catch {}
+    };
+    document.addEventListener("click", track, true);
+    document.addEventListener("auxclick", track, true);
+  })();
+</script>
 </body>
 </html>

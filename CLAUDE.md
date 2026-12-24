@@ -75,6 +75,7 @@
 
 Метрика:
 - Метрика 99790839 стоит на всех страницах (кроме `portfolio/`). Цели: `lead_estate` — заявка с главной (`assets/main.js`), `lead_lend` — с Land Engine (`landengine/script.js`). Страницы «спасибо» раздельные: `thanks-estate.html` у недвижимости, `landengine/thanks-lend.html` у Land Engine (цели «Посещение страницы» по этим адресам). Не переименовывать — на них завязаны цели. Проверено 30.10.2026: все 4 цели засчитываются (lead_estate, thanks-estate, lead_lend, thanks-lend).
+- Клики по кнопкам связи на главной и `thanks-estate.html` (24.12.2026, для Директа): `click_telegram` (t.me/a_pochivalov), `click_max` (личный MAX max.ru/u/f9LHod…), `click_max_bot` (max.ru/id633067457803_bot). Один обработчик на document в конце `assets/main.js` и копия в `thanks-estate.html`, новые кнопки с такими ссылками считаются сами. Канал t.me/labtrafik и VK не считаются. Цели в Метрике Александр заводит вручную (JavaScript-событие). На Land Engine этих целей нет.
 
 Скрыто, но в коде: лента «Новая заявка» по городам под первым экраном (`.leads-ticker` с атрибутом `hidden`). Вернуть — когда будут реальные города и ниши.
 
