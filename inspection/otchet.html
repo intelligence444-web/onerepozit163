@@ -1,0 +1,27 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inspection под Opus 5.6</title>
+<style>
+:root{--bg:#f4f0e9;--k:#1d1b18;--g:#756e64;--l:#ddd5c8;--o:#d5491a;--v:#2f7d4f;--y:#a87400;--w:#fffdf9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--k);font:18px/1.5 "Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+main{max-width:1240px;margin:auto;padding:56px 32px 96px}h1{font-size:clamp(38px,5.4vw,72px);line-height:1.02;letter-spacing:-.03em;margin:0 0 14px;font-weight:800}
+.s{color:var(--g);margin:0 0 30px}.it{font-size:clamp(20px,2vw,27px);line-height:1.38;max-width:34em;margin:0 0 38px}
+.n{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-block:2px solid var(--k);margin-bottom:44px}.n div{padding:20px 24px 22px}.n div+div{border-left:1px solid var(--l)}.n b{display:block;font-size:clamp(52px,7vw,96px);line-height:1;letter-spacing:-.04em}.n span{color:var(--g)}
+h2{font-size:34px;letter-spacing:-.02em;margin:62px 0 18px}
+.p{display:grid;grid-template-columns:44px minmax(210px,300px) 150px 1fr;gap:18px;align-items:baseline;padding:14px 0;border-bottom:1px solid var(--l)}.p i{font-style:normal;color:var(--g)}.p b{font-size:20px}
+.m{color:var(--o)}.h{color:var(--v)}.t{color:var(--y)}.p .st{font-weight:700}
+.f{background:var(--w);border-radius:14px;padding:22px 26px;margin:0 0 16px}.f header{display:flex;gap:18px;flex-wrap:wrap;color:var(--g);font-size:16px;margin-bottom:12px}.f header b{color:var(--k)}
+.bs{display:grid;grid-template-columns:1fr 1fr;gap:26px}.bs small{display:block;font-weight:700;font-size:15px;margin-bottom:4px}.bs p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:20px;line-height:1.42}.bs .o p{color:#8b8276;text-decoration:line-through;text-decoration-color:#d5491a88;text-decoration-thickness:1px}
+.w{margin:14px 0 0;color:var(--g)}ul{padding:0;list-style:none;margin:0}li{padding:13px 0;border-bottom:1px solid var(--l);overflow-wrap:anywhere}li span{color:var(--g)}li b{font-weight:600}
+@media(max-width:760px){main{padding:32px 18px 64px}.bs{grid-template-columns:1fr;gap:14px}.p{grid-template-columns:28px 1fr}.p .st,.p span:last-child{grid-column:2}.n div{padding:14px 10px}.n span{font-size:15px}}
+</style><main id="a"></main><script src="dannye.js"></script><script>
+const D=window.OSMOTR,A=document.getElementById('a'),R=['','Цель, а не шаги','Покажи, а не описывай','Первый результат это черновик','Скажи, где остановиться','Выбрось старое'];
+const e=(t,c,x,...k)=>{const q=document.createElement(t);if(c)q.className=c;if(x!=null)q.textContent=x;q.append(...k);return q};
+if(!D)A.append(e('h1','','Нет данных'),e('p','it','Рядом должен лежать файл dannye.js.'));else{
+const m=D.meshaet||[],h=D.horosho||[],d=D.dobavit||[],v=D.voprosy||[],S={meshaet:['мешает','m'],net:['не хватает','t'],horosho:['хорошо','h']};
+A.append(e('h1','','Inspection под Opus 5.6'),e('p','s',[D.proekt,D.data,D.primeneno?'правки внесены':'пока ничего не изменено'].filter(Boolean).join(' · ')),e('p','it',D.itog));
+const n=e('div','n');[[m.length,'мешает','m'],[d.length,'не хватает','t'],[h.length,'хорошо, не трогать','h']].forEach(([a,b,c])=>n.append(e('div','',null,e('b',c,a),e('span','',b))));A.append(n);
+A.append(e('h2','','Пять правил'));(D.pravila||[]).forEach(p=>{const s=S[p.status]||[p.status,''];A.append(e('div','p',null,e('i','',p.n),e('b','',R[p.n]),e('span','st '+s[1],s[0]),e('span','',p.itog)))});
+if(m.length)A.append(e('h2','','Что мешает'));m.forEach((x,i)=>A.append(e('section','f',null,e('header','',null,e('b','',i+1),e('span','',x.gde),e('span','',R[x.pravilo])),e('div','bs',null,e('div','o',null,e('small','','Было'),e('p','',x.bylo)),e('div','',null,e('small','m',x.stalo?'Стало':'Убрать'),e('p','',x.stalo||'Без замены.'))),e('p','w',x.pochemu))));
+if(d.length)A.append(e('h2','','Чего не хватает'));d.forEach(x=>A.append(e('section','f',null,e('header','',null,e('b','','Добавить'),e('span','',x.kuda),e('span','',R[x.pravilo])),e('div','bs',null,e('div','',null,e('p','',x.tekst)),e('div','',null,e('p','w',x.pochemu))))));
+const L=(t,a,f)=>{if(!a.length)return;const u=e('ul');a.forEach(x=>u.append(f(x)));A.append(e('h2','',t),u)};
+L('Хорошо, не трогать',h,x=>e('li','',null,e('b','',x.chto),e('br'),e('span','',x.gde+'. '+x.pochemu)));L('Вопросы к тебе',v,x=>e('li','',x));L('Что прочитано',D.prochitano||[],x=>e('li','',x));}
+</script></html>
