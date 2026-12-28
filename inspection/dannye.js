@@ -1,5 +1,5 @@
 window.OSMOTR = {
-  proekt: "ad-engine.ru и /landengine/ (onerepozit163)", data: "2026-12-25", primeneno: false,
+  proekt: "ad-engine.ru и /landengine/ (onerepozit163)", data: "2026-12-25", primeneno: true,
   itog: "Правила в целом крепкие: запреты про данные, деньги и факты на месте. Мешают старые места: проверка через file:// (без шрифта скриншоты врут), цель «lead», которой нет, и тесты функции на каждый запуск. Не хватает планки для визуала и границы, где остановиться.",
   prochitano: ["CLAUDE.md", "README.md", ".claude/skills/landing-launch/SKILL.md", ".claude/skills/landing-launch/references/leads-max.md", ".claude/skills/seo-landing/SKILL.md", ".claude/skills/seo-landing/references/head-template.md", ".claude/skills/seo-landing/references/wordstat-setup.md"],
   pravila: [
