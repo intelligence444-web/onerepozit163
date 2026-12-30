@@ -66,6 +66,79 @@ function utmRows(query) {
   return list.sort((a, b) => (UTM_KEYS.indexOf(a[0]) + 1 || 99) - (UTM_KEYS.indexOf(b[0]) + 1 || 99));
 }
 
+// Названия объявлений Директа по ID из utm_content
+const ADS = {
+  "1930696621141105603": "основное",
+  "1930696621141105604": "«Где теряются сделки»",
+  "1930696621141105605": "«Кейс Архангельск»",
+};
+const DEVICES = { desktop: "компьютер", mobile: "телефон", tablet: "планшет" };
+const SOURCE_TYPES = { search: "Поиск", context: "РСЯ" };
+const POSITION_TYPES = { premium: "над результатами", other: "под результатами" };
+
+// Метки Директа по-русски. Формат меток в кампании:
+// utm_content = {группа}.{объявление}.{ключ}, utm_term = {площадка}.{устройство}.{регион}, block = {тип}.{место}.{позиция}.
+// Что не подошло под формат, выводим как пришло. Возвращает строки «Реклама» и технические строки.
+function adRows(query) {
+  const params = utmRows(query);
+  const get = (k) => (params.find(([key]) => key === k) || [])[1];
+  const ad = [];
+  const tech = [];
+  const used = new Set(["etext"]); // etext в сообщение не выводим
+  const raw = (k) => { const v = get(k); if (v) ad.push([k, v]); used.add(k); };
+
+  if (get("utm_campaign")) { ad.push(["Кампания", get("utm_campaign")]); used.add("utm_campaign"); }
+
+  const content = get("utm_content");
+  const cm = content && content.match(/^(\d+)\.(\d+)\.([\s\S]+)$/);
+  if (cm) {
+    ad.push(["Ключ", cm[3] === "---autotargeting" ? "автотаргетинг" : cm[3]]);
+    ad.push(["Объявление", ADS[cm[2]] ? `${cm[2]} — ${ADS[cm[2]]}` : cm[2]]);
+    used.add("utm_content");
+  } else raw("utm_content");
+
+  const term = get("utm_term");
+  const tm = term && term.match(/^(.*)\.(desktop|mobile|tablet)\.([\s\S]*)$/);
+  let site = "";
+  if (tm) {
+    ad.push(["Устройство", DEVICES[tm[2]]]);
+    if (tm[3] && tm[3] !== "none") ad.push(["Регион", tm[3]]);
+    if (tm[1] && tm[1] !== "none") site = tm[1];
+    used.add("utm_term");
+  } else raw("utm_term");
+
+  const block = get("block");
+  const bm = block && block.match(/^([^.]+)\.([^.]+)\.(\d+)$/);
+  if (bm) {
+    const place = [SOURCE_TYPES[bm[1]] || bm[1]];
+    if (bm[2] !== "none") place.push(POSITION_TYPES[bm[2]] || bm[2]);
+    if (bm[3] !== "0") place.push(`позиция ${bm[3]}`);
+    ad.push(["Место показа", place.join(", ")]);
+    used.add("block");
+  } else raw("block");
+
+  if (site) ad.push(["Площадка", site]);
+  for (const k of ["cr", "sl"]) raw(k);
+  const src = [get("utm_source"), get("utm_medium")].filter(Boolean);
+  if (src.length) ad.push(["Источник", src.join(" / ")]);
+  used.add("utm_source"); used.add("utm_medium");
+
+  // Остальные параметры (yclid и прочие) — в технический блок как есть
+  for (const [k, v] of params) if (!used.has(k)) tech.push([k, v]);
+  return { ad, tech };
+}
+
+// Адрес страницы без параметров, якорь оставляем
+function cleanPage(page) {
+  const s = String(page || "");
+  try {
+    const u = new URL(s);
+    return (u.host + u.pathname + u.hash).slice(0, 300);
+  } catch {
+    return s.split("?")[0].replace(/^https?:\/\//, "").slice(0, 300);
+  }
+}
+
 // Текст сообщения для группы MAX в разметке HTML
 function maxText(lead) {
   const line = (k, v) => `${esc(k)}: <b>${esc(v)}</b>`;
@@ -79,18 +152,21 @@ function maxText(lead) {
       return m ? [m[1][0].toUpperCase() + m[1].slice(1), m[2]] : [k, p];
     }) : [[k, v]]));
   if (answers.length) parts.push(["<b>Ответы</b>", ...answers.map(([k, v]) => line(k, v))].join("\n"));
-  const utm = utmRows(lead.utm);
-  const source = [
+  // Ошибка разбора меток не должна мешать заявке: тогда выводим метки как пришли
+  let labels;
+  try { labels = adRows(lead.utm); } catch { labels = { ad: utmRows(lead.utm), tech: [] }; }
+  if (labels.ad.length) parts.push(["<b>Реклама</b>", ...labels.ad.map(([k, v]) => `${esc(k)}: ${esc(v)}`)].join("\n"));
+  const tech = [
     lead.captcha_note && `⚠ Капча: ${esc(lead.captcha_note)}`,
     lead.ip && `IP: ${esc(lead.ip)}`,
     lead.fill != null && `Время на сайте до заявки: ${esc(String(lead.fill).slice(0, 10))} с`,
     lead.behavior && `Поведение: ${esc(lead.behavior)}`,
-    ...utm.map(([k, v]) => `${esc(k)}: ${esc(v)}`),
+    ...labels.tech.map(([k, v]) => `${esc(k)}: ${esc(v)}`),
     lead.ym_uid && `_ym_uid: ${esc(String(lead.ym_uid).slice(0, 40))}`,
     lead.referrer && `Пришёл с: ${esc(String(lead.referrer).replace(/^https?:\/\//, "").slice(0, 300))}`,
-    lead.page && `Страница: ${esc(String(lead.page).split("?")[0].replace(/^https?:\/\//, "").slice(0, 300))}`,
+    lead.page && `Страница: ${esc(cleanPage(lead.page))}`,
   ].filter(Boolean);
-  parts.push([`<b>${utm.length ? "UTM-метки" : "Источник (без UTM-меток)"}</b>`, ...source].join("\n"));
+  parts.push([`<b>${labels.ad.length ? "Технические данные" : "Источник (без меток рекламы)"}</b>`, ...tech].join("\n"));
   return parts.join("\n\n").slice(0, 3900);
 }
 
@@ -263,6 +339,7 @@ module.exports.handler = async (event) => {
 module.exports._setTransport = (t) => { transport = t; };
 module.exports._setFetch = (f) => { maxFetch = f; };
 module.exports._maxText = maxText;
+module.exports._adRows = adRows;
 module.exports._spamReason = spamReason;
 module.exports._botSigns = botSigns;
 module.exports._setCaptchaFetch = (f) => { captchaFetch = f; };

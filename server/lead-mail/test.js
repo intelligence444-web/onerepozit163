@@ -134,9 +134,10 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
   assert.strictEqual(posts[0].url, "https://platform-api.max.ru/messages?chat_id=-123&disable_link_preview=true");
   assert.strictEqual(posts[0].opt.headers.Authorization, "token");
   const text = JSON.parse(posts[0].opt.body).text;
-  for (const s of ["Наталья", "+7 920 825-25-26", "IP: 212.59.107.98", "utm_source: yandex", "utm_term: none.mobile.Орёл", "yclid: 55", "_ym_uid: 1793353291284324861", "Город: <b>Орёл</b>", "Кто вы: <b>Застройщик</b>", "Проект: <b>Яндекс Директ</b>", "Страница: site.ru/"]) assert.ok(text.includes(s), s);
+  for (const s of ["Наталья", "+7 920 825-25-26", "IP: 212.59.107.98", "Источник: yandex", "Кампания: mariupol", "Устройство: телефон", "Регион: Орёл", "yclid: 55", "_ym_uid: 1793353291284324861", "Город: <b>Орёл</b>", "Кто вы: <b>Застройщик</b>", "Проект: <b>Яндекс Директ</b>", "Страница: site.ru/"]) assert.ok(text.includes(s), s);
   assert.ok(!text.includes("undefined") && !text.includes("Тариф"), "пустые ответы не выводятся");
-  assert.ok(text.indexOf("utm_source") < text.indexOf("utm_campaign") && text.indexOf("utm_campaign") < text.indexOf("utm_term"), "UTM по порядку");
+  assert.ok(!text.includes("utm_term") && !text.includes("Площадка"), "utm_term разобран, площадка none не выводится");
+  assert.ok(text.indexOf("<b>Реклама</b>") > text.indexOf("<b>Ответы</b>") && text.indexOf("<b>Реклама</b>") < text.indexOf("<b>Технические данные</b>"), "реклама после ответов, техданные внизу");
   assert.ok(box[0].text.includes("IP: 212.59.107.98"), "IP и в письме");
 
   fn._setFetch(async () => ({ ok: false, status: 401, text: async () => "bad token" }));
@@ -170,4 +171,24 @@ const call = (body, origin = "https://site.ru", method = "POST") =>
   await fn.handler({ httpMethod: "POST", headers: { Origin: "https://site.ru" }, body: JSON.stringify(lead) });
   assert.deepStrictEqual(urls, ["https://platform-api.max.ru/updates?limit=100&timeout=0", "https://platform-api.max.ru/messages?chat_id=-777&disable_link_preview=true", "https://platform-api.max.ru/messages?chat_id=-777&disable_link_preview=true"], "группа найдена один раз");
   console.log("Проверки MAX пройдены. Пример сообщения:\n" + text);
+
+  // Метки Директа по-русски
+  const base = { name: "Тест", contact: "+79000000000", consent: "1", ip: "1.1.1.1", fill: 30, ym_uid: "17933", page: "https://ad-engine.ru/?utm_source=yandex&utm_content=" + "x".repeat(600) + "#case-arkhangelsk" };
+  const direct = fn._maxText({ ...base, utm: "?utm_source=yandex&utm_medium=cpc&utm_campaign=708123&utm_content=5850542403.1930696621141105603.поиск%20клиентов%20для%20риелтора&utm_term=yandex.ru.mobile.Филипповское%20сельское%20поселение&block=search.premium.2&cr=main&etext=2202.abc&yclid=999" });
+  for (const s of ["Кампания: 708123", "Ключ: поиск клиентов для риелтора", "Объявление: 1930696621141105603 — основное", "Устройство: телефон", "Регион: Филипповское сельское поселение", "Место показа: Поиск, над результатами, позиция 2", "Площадка: yandex.ru", "cr: main", "Источник: yandex / cpc", "yclid: 999", "_ym_uid: 17933", "Страница: ad-engine.ru/#case-arkhangelsk"]) assert.ok(direct.includes(s), s);
+  assert.ok(!direct.includes("etext") && !direct.includes("utm_") && !direct.includes("xxx"), "etext убран, сырых utm нет, страница без параметров");
+  assert.ok(direct.indexOf("yclid") > direct.indexOf("<b>Технические данные</b>"), "yclid в техблоке");
+  const rsya = fn._adRows("?utm_content=1.1930696621141105605.---autotargeting&utm_term=ru.zen.android.tablet.Москва&block=context.none.0");
+  assert.deepStrictEqual(rsya.ad, [["Ключ", "автотаргетинг"], ["Объявление", "1930696621141105605 — «Кейс Архангельск»"], ["Устройство", "планшет"], ["Регион", "Москва"], ["Место показа", "РСЯ"], ["Площадка", "ru.zen.android"]]);
+  const dots = fn._adRows("?utm_content=1.777.ключ.с.точками&block=search.other.3");
+  assert.deepStrictEqual(dots.ad, [["Ключ", "ключ.с.точками"], ["Объявление", "777"], ["Место показа", "Поиск, под результатами, позиция 3"]], "режем по первым двум точкам, незнакомый ID как есть");
+  // Другой формат (VK, старые кампании) — метки как пришли
+  const vk = fn._maxText({ ...base, utm: "?utm_source=vk&utm_campaign=winter&utm_content=banner1&utm_term=агентства" });
+  for (const s of ["Кампания: winter", "utm_content: banner1", "utm_term: агентства", "Источник: vk"]) assert.ok(vk.includes(s), s);
+  // Без меток — заявка не падает
+  const none = fn._maxText({ ...base, utm: "" });
+  assert.ok(none.includes("<b>Источник (без меток рекламы)</b>") && none.includes("IP: 1.1.1.1") && !none.includes("Реклама"));
+  const broken = fn._maxText({ ...base, utm: "?utm_content=%E0%A4%A&block=..&utm_term=.mobile." });
+  assert.ok(broken.includes("Устройство: телефон") && broken.includes("Телефон"), "кривые метки не ломают сообщение");
+  console.log("Метки Директа: пример\n" + direct);
 })().catch((e) => { console.error(e); process.exit(1); });
